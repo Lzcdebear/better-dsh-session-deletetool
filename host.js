@@ -77,6 +77,35 @@ import {
   sessionCacheDirectory,
   SessionModelError,
 } from './session-model.js'
+import {
+  backupsRoot,
+  ensureDirectory,
+  exportsRoot,
+  isDirectory,
+  pluginDataRoot,
+  readSettings,
+  trashRoot,
+  writeSettings,
+} from './plugin-paths.js'
+import {
+  ServiceError,
+  backupSessions,
+  cleanupSuggestions,
+  exportSessions,
+  previewSessionRedaction,
+  purgeExpiredTrash,
+  purgeTrash,
+  refreshStorage,
+  restoreTrash,
+  storageBatch,
+  storageOverview,
+  trashOverview,
+  trashSessions,
+} from './session-service.js'
+import { sessionRevision } from './storage-scan.js'
+import { ensureBannedWordsFile, readBannedWords, writeBannedWords } from './banned-words.js'
+import { REDACTION_CATEGORIES } from './redact-rules.js'
+import { indexStatus, readIndex, refreshIndex, refreshRunning } from './session-index.js'
 
 /** Services activation waits for; everything else is looked up per request. */
 export const inject = ['webServer']
@@ -98,6 +127,24 @@ const BATCH_PATH = '/better-dsh-session-deletetool/delete-batch'
 const OPEN_DIRECTORY_PATH = '/better-dsh-session-deletetool/open-directory'
 const OPEN_CACHE_PATH = '/better-dsh-session-deletetool/open-cache'
 const REFRESH_STATS_PATH = '/better-dsh-session-deletetool/refresh-stats'
+const TRASH_PATH = '/better-dsh-session-deletetool/trash'
+const TRASH_RESTORE_PATH = '/better-dsh-session-deletetool/trash-restore'
+const TRASH_PURGE_PATH = '/better-dsh-session-deletetool/trash-purge'
+const TRASH_CLEAN_PATH = '/better-dsh-session-deletetool/trash-clean'
+const SETTINGS_PATH = '/better-dsh-session-deletetool/settings'
+const STORAGE_PATH = '/better-dsh-session-deletetool/storage'
+const STORAGE_SCAN_PATH = '/better-dsh-session-deletetool/storage-scan'
+const CLEANUP_PATH = '/better-dsh-session-deletetool/cleanup'
+const EXPORT_PATH = '/better-dsh-session-deletetool/export'
+const BACKUP_PATH = '/better-dsh-session-deletetool/backup'
+const PREVIEW_REDACTION_PATH = '/better-dsh-session-deletetool/preview-redaction'
+const USAGE_BATCH_PATH = '/better-dsh-session-deletetool/usage-batch'
+const OPEN_PLUGIN_PATH = '/better-dsh-session-deletetool/open-plugin-dir'
+const SELECT_DIRECTORY_PATH = '/better-dsh-session-deletetool/select-directory'
+const BANNED_WORDS_PATH = '/better-dsh-session-deletetool/banned-words'
+const REVISION_PATH = '/better-dsh-session-deletetool/revision'
+const INDEX_PATH = '/better-dsh-session-deletetool/index'
+const INDEX_REFRESH_PATH = '/better-dsh-session-deletetool/index-refresh'
 
 /** Session ids are opaque strings, but never paths: keep them to safe segments. */
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/
@@ -196,6 +243,13 @@ export function apply(ctx) {
       send(response, 500, { ok: false, code: 'internal', message: messageOf(error) })
     })
   }
+  /** Wrap one of the newer routes: the same origin gate, the same answer shape. */
+  const guarded = (serve) => (request, response) => {
+    void serve(ctx, request, response).catch((error) => {
+      ctx.logger?.warn?.(`[better-dsh-session-deletetool] route failure: ${messageOf(error)}`)
+      answer(ctx, response, error, 'request')
+    })
+  }
   ctx.effect(
     () => ctx.webServer.register({ kind: 'exact', path: DELETE_PATH, handler: onDelete }),
     'better-dsh-session-deletetool: delete route',
@@ -224,7 +278,79 @@ export function apply(ctx) {
     () => ctx.webServer.register({ kind: 'exact', path: REFRESH_STATS_PATH, handler: onRefreshStats }),
     'better-dsh-session-deletetool: refresh-stats route',
   )
-  ctx.logger?.info?.(`[better-dsh-session-deletetool] routes mounted at ${DELETE_PATH}, ${INSPECT_PATH}, ${CATALOG_PATH}, ${BATCH_PATH}, ${OPEN_DIRECTORY_PATH}, ${OPEN_CACHE_PATH} and ${REFRESH_STATS_PATH}`)
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: TRASH_PATH, handler: guarded(serveTrashList) }),
+    'better-dsh-session-deletetool: trash route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: TRASH_RESTORE_PATH, handler: guarded(serveTrashRestore) }),
+    'better-dsh-session-deletetool: trash-restore route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: TRASH_PURGE_PATH, handler: guarded(serveTrashPurge) }),
+    'better-dsh-session-deletetool: trash-purge route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: TRASH_CLEAN_PATH, handler: guarded(serveTrashClean) }),
+    'better-dsh-session-deletetool: trash-clean route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: SETTINGS_PATH, handler: guarded(serveSettings) }),
+    'better-dsh-session-deletetool: settings route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: STORAGE_PATH, handler: guarded(serveStorage) }),
+    'better-dsh-session-deletetool: storage route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: STORAGE_SCAN_PATH, handler: guarded(serveStorageScan) }),
+    'better-dsh-session-deletetool: storage-scan route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: CLEANUP_PATH, handler: guarded(serveCleanup) }),
+    'better-dsh-session-deletetool: cleanup route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: EXPORT_PATH, handler: guarded(serveExport) }),
+    'better-dsh-session-deletetool: export route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: BACKUP_PATH, handler: guarded(serveBackup) }),
+    'better-dsh-session-deletetool: backup route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: PREVIEW_REDACTION_PATH, handler: guarded(servePreviewRedaction) }),
+    'better-dsh-session-deletetool: preview-redaction route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: USAGE_BATCH_PATH, handler: guarded(serveUsageBatch) }),
+    'better-dsh-session-deletetool: usage-batch route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: OPEN_PLUGIN_PATH, handler: guarded(serveOpenPluginDirectory) }),
+    'better-dsh-session-deletetool: open-plugin-dir route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: SELECT_DIRECTORY_PATH, handler: guarded(serveSelectDirectory) }),
+    'better-dsh-session-deletetool: select-directory route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: BANNED_WORDS_PATH, handler: guarded(serveBannedWords) }),
+    'better-dsh-session-deletetool: banned-words route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: REVISION_PATH, handler: guarded(serveRevision) }),
+    'better-dsh-session-deletetool: revision route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: INDEX_PATH, handler: guarded(serveIndex) }),
+    'better-dsh-session-deletetool: index route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({ kind: 'exact', path: INDEX_REFRESH_PATH, handler: guarded(serveIndexRefresh) }),
+    'better-dsh-session-deletetool: index-refresh route',
+  )
+  ctx.logger?.info?.(`[better-dsh-session-deletetool] routes mounted at ${DELETE_PATH}, ${INSPECT_PATH}, ${CATALOG_PATH}, ${BATCH_PATH}, ${OPEN_DIRECTORY_PATH}, ${OPEN_CACHE_PATH}, ${REFRESH_STATS_PATH}, ${TRASH_PATH}, ${STORAGE_PATH} and ${EXPORT_PATH}`)
 }
 
 /**
@@ -258,6 +384,12 @@ async function serveDelete(ctx, request, response) {
     send(response, 200, await deleteSession(ctx, sessionId, {
       stop: body?.stop === true,
       descendants: body?.descendants,
+      // A delete goes to the Recycle Bin unless the caller explicitly asks for
+      // the permanent path; the old behaviour stays reachable, it is just no
+      // longer what an unflagged request silently does.
+      mode: body?.mode === 'permanent' ? 'permanent' : 'trash',
+      backup: body?.backup === true,
+      cleanCache: body?.cleanCache !== false,
     }))
   } catch (error) {
     answer(ctx, response, error, sessionId)
@@ -313,7 +445,9 @@ async function serveCatalog(ctx, request, response) {
     return
   }
   try {
-    send(response, 200, await buildCatalog(ctx, { usage: wantsUsage(request) }))
+    const payload = await buildCatalog(ctx, { usage: wantsUsage(request) })
+    payload.revision = (await sessionRevision(ctx)).revision
+    send(response, 200, payload)
   } catch (error) {
     answer(ctx, response, error, 'catalog')
   }
@@ -368,11 +502,59 @@ async function serveBatch(ctx, request, response) {
   // Cache clearing is a separate choice: deleting a Session never implies
   // wiping its projection cache unless the caller asked for it.
   const cleanCache = body?.cleanCache !== false
+  const mode = body?.mode === 'permanent' ? 'permanent' : 'trash'
+
+  // A batch backup is one archive over every Session the press will touch, and it
+  // runs before the first delete. A failure stops the whole batch, because a
+  // backup that half-happened is worse than no backup at all.
+  let backup = null
+  if (body?.backup === true) {
+    try {
+      const targets = []
+      const seen = new Set()
+      for (const root of roots) {
+        const gathered = await gatherDescendants(ctx, root.sessionId, [])
+        const selected = selectDescendants(gathered, root.descendants)
+        for (const entry of selected) {
+          if (seen.has(entry.id)) continue
+          seen.add(entry.id)
+          targets.push({
+            sessionId: entry.id,
+            kind: entry.kind,
+            ...(entry.parentId === undefined ? {} : { parentId: entry.parentId }),
+            ...(entry.title === undefined ? {} : { title: entry.title }),
+          })
+        }
+        if (!seen.has(root.sessionId)) {
+          seen.add(root.sessionId)
+          targets.push({ sessionId: root.sessionId, kind: 'root' })
+        }
+      }
+      const rootsOnly = targets.filter((entry) => entry.kind === 'root')
+      await attachTitles(ctx, rootsOnly)
+      backup = await backupSessions(ctx, targets, { label: `batch:${roots.length}` })
+    } catch (error) {
+      send(response, 409, {
+        ok: false,
+        code: 'backup-failed',
+        message: `批量删除前备份失败，已中止，没有删除任何会话：${messageOf(error)}`,
+      })
+      return
+    }
+  }
+
   const removed = []
   const failed = []
   for (const root of roots) {
     try {
-      removed.push(await deleteSession(ctx, root.sessionId, { stop, descendants: root.descendants, cleanCache }))
+      removed.push(await deleteSession(ctx, root.sessionId, {
+        stop,
+        descendants: root.descendants,
+        mode,
+        // The one batch archive above already covers this root.
+        backup: false,
+        cleanCache,
+      }))
     } catch (error) {
       const refusal = error instanceof DeleteRefusal
         ? error
@@ -383,9 +565,11 @@ async function serveBatch(ctx, request, response) {
   }
   send(response, 200, {
     ok: failed.length === 0,
+    mode,
     roots: roots.map((root) => root.sessionId),
     removed,
     failed,
+    backup,
   })
 }
 
@@ -508,7 +692,433 @@ async function serveRefreshStats(ctx, request, response) {
     return
   }
   clearSessionStatsCache()
+  refreshStorage()
   send(response, 200, { ok: true })
+}
+
+/**
+ * The Recycle Bin: entries, their retention and, optionally, what the automatic
+ * cleanup just removed.
+ * @param {object} ctx - Host Cordis context.
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {import('node:http').ServerResponse} response - the response.
+ */
+async function serveTrashList(ctx, request, response) {
+  if (!allowed(request, response, 'GET')) return
+  const cleanup = queryFlag(request, 'cleanup')
+  send(response, 200, await trashOverview(ctx, cleanup === undefined ? {} : { autoCleanup: cleanup }))
+}
+
+/**
+ * Restore one or more entries.
+ * @param {object} ctx - Host Cordis context.
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {import('node:http').ServerResponse} response - the response.
+ */
+async function serveTrashRestore(ctx, request, response) {
+  if (!allowed(request, response, 'POST')) return
+  const body = await bodyOf(request, response)
+  if (body === undefined) return
+  const trashIds = normalizeTrashIds(body?.trashIds)
+  if (trashIds.length === 0) {
+    send(response, 400, { ok: false, code: 'bad-request', message: 'trashIds 必须是非空的条目 id 列表。' })
+    return
+  }
+  send(response, 200, await restoreTrash(ctx, trashIds, { force: body?.force === true }))
+}
+
+/**
+ * Delete entries for good. A `confirm: true` field is required, so a request
+ * that merely names ids can never destroy anything.
+ * @param {object} ctx - Host Cordis context.
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {import('node:http').ServerResponse} response - the response.
+ */
+async function serveTrashPurge(ctx, request, response) {
+  if (!allowed(request, response, 'POST')) return
+  const body = await bodyOf(request, response)
+  if (body === undefined) return
+  if (body?.confirm !== true) {
+    send(response, 400, { ok: false, code: 'confirm-required', message: '永久删除需要确认：请在请求里带 confirm: true。' })
+    return
+  }
+  const trashIds = normalizeTrashIds(body?.trashIds)
+  if (trashIds.length === 0) {
+    send(response, 400, { ok: false, code: 'bad-request', message: 'trashIds 必须是非空的条目 id 列表。' })
+    return
+  }
+  send(response, 200, await purgeTrash(ctx, trashIds))
+}
+
+/** Purge every entry past its retention, on the user's explicit press. */
+async function serveTrashClean(ctx, request, response) {
+  if (!allowed(request, response, 'POST')) return
+  const result = await purgeExpiredTrash()
+  send(response, 200, {
+    ok: result.failed.length === 0,
+    ...result,
+    ...(result.failed.length === 0 ? {} : { message: result.failed.map((line) => line.message).join(' / ') }),
+  })
+}
+
+/**
+ * Read or write the plugin's settings.
+ *
+ * A write answers with the stored settings and the notes normalization produced,
+ * so the dialog can show what was corrected instead of pretending a rejected
+ * value was accepted.
+ * @param {object} ctx - Host Cordis context.
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {import('node:http').ServerResponse} response - the response.
+ */
+async function serveSettings(ctx, request, response) {
+  if (request.method === 'GET') {
+    if (!sameOrigin(request)) {
+      send(response, 403, { ok: false, code: 'untrusted-origin', message: 'the request did not come from this Harness page' })
+      return
+    }
+    const settings = await readSettings()
+    const banned = await ensureBannedWordsFile()
+    send(response, 200, {
+      ok: true,
+      settings: settings.settings,
+      notes: settings.notes,
+      bannedWordsFile: banned,
+      redactionCategories: REDACTION_CATEGORIES.map((category) => ({
+        ...category,
+        enabled: settings.settings.redaction.categories[category.id] !== false,
+      })),
+      directories: {
+        plugin: pluginDataRoot(),
+        trash: trashRoot(),
+        backups: backupsRoot(),
+        exports: exportsRoot(),
+      },
+      defaults: {
+        exportFormat: 'markdown',
+        exportDirectory: exportsRoot(),
+        trashRetentionDays: 30,
+        redaction: {
+          enabled: true,
+          pathMode: 'all',
+          categories: ['path', 'credential', 'phone', 'email', 'identity', 'ip', 'banned', 'urlSecret'],
+        },
+      },
+    })
+    return
+  }
+  if (request.method !== 'POST') {
+    send(response, 405, { ok: false, code: 'method-not-allowed', message: 'only GET and POST are accepted' })
+    return
+  }
+  if (!sameOrigin(request)) {
+    send(response, 403, { ok: false, code: 'untrusted-origin', message: 'the request did not come from this Harness page' })
+    return
+  }
+  const body = await bodyOf(request, response)
+  if (body === undefined) return
+  const patch = body?.settings ?? body
+  const written = await writeSettings(patch)
+  send(response, 200, { ok: true, settings: written.settings, notes: written.notes })
+}
+
+/** The storage index: Sessions, Workspaces and the plugin's own store sizes. */
+async function serveStorage(ctx, request, response) {
+  if (!allowed(request, response, 'GET')) return
+  send(response, 200, await storageOverview(ctx))
+}
+
+/**
+ * Measure one batch of Sessions. The Client walks the corpus in pages, which is
+ * what keeps a scan of every log off the page-open path and lets it cancel.
+ */
+async function serveStorageScan(ctx, request, response) {
+  if (!allowed(request, response, 'POST')) return
+  const body = await bodyOf(request, response)
+  if (body === undefined) return
+  const ids = normalizeSessionIds(body?.ids, 200)
+  if (ids.length === 0) {
+    send(response, 400, { ok: false, code: 'bad-request', message: 'ids 必须是非空的会话 id 列表。' })
+    return
+  }
+  const batch = await storageBatch(ctx, ids, { fresh: body?.fresh === true })
+  send(response, 200, { ok: true, ...batch })
+}
+
+/** Cleanup suggestions. This route never deletes; it only answers a list. */
+async function serveCleanup(ctx, request, response) {
+  if (!allowed(request, response, 'POST')) return
+  const body = await bodyOf(request, response)
+  if (body === undefined) return
+  const ids = normalizeSessionIds(body?.ids, 400)
+  // The suggestion list carries no `ok` of its own: every route answers with one
+  // at the top level, and the Client treats a missing flag as a failure.
+  send(response, 200, { ok: true, ...(await cleanupSuggestions(ctx, ids, { policy: body?.policy })) })
+}
+
+/** Export one family in the requested format. */
+async function serveExport(ctx, request, response) {
+  if (!allowed(request, response, 'POST')) return
+  const body = await bodyOf(request, response)
+  if (body === undefined) return
+  const targets = normalizeTargets(body?.targets ?? body?.ids)
+  if (targets.length === 0) {
+    send(response, 400, { ok: false, code: 'bad-request', message: 'targets 必须是非空的会话列表。' })
+    return
+  }
+  send(response, 200, await exportSessions(ctx, targets, {
+    format: body?.format,
+    redact: body?.redact,
+    includeFiles: body?.includeFiles === true,
+    directory: body?.directory,
+  }))
+}
+
+/** Write a ZIP backup. */
+async function serveBackup(ctx, request, response) {
+  if (!allowed(request, response, 'POST')) return
+  const body = await bodyOf(request, response)
+  if (body === undefined) return
+  const targets = normalizeTargets(body?.targets ?? body?.ids)
+  if (targets.length === 0) {
+    send(response, 400, { ok: false, code: 'bad-request', message: 'targets 必须是非空的会话列表。' })
+    return
+  }
+  send(response, 200, await backupSessions(ctx, targets, {
+    directory: body?.directory,
+    label: body?.label,
+  }))
+}
+
+/** A redacted preview of one Session's Markdown export. */
+async function servePreviewRedaction(ctx, request, response) {
+  if (!allowed(request, response, 'POST')) return
+  const body = await bodyOf(request, response)
+  if (body === undefined) return
+  const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : ''
+  if (!SESSION_ID.test(sessionId)) {
+    send(response, 400, { ok: false, code: 'bad-request', message: 'sessionId is missing or malformed' })
+    return
+  }
+  send(response, 200, await previewSessionRedaction(ctx, sessionId))
+}
+
+/**
+ * Fold usage for one batch of Sessions.
+ *
+ * The bulk dialog used to ask one catalog request to fold every log before it
+ * could draw; this route lets the page draw first and fill the numbers in pages.
+ */
+async function serveUsageBatch(ctx, request, response) {
+  if (!allowed(request, response, 'POST')) return
+  const body = await bodyOf(request, response)
+  if (body === undefined) return
+  const ids = normalizeSessionIds(body?.ids, 200)
+  if (ids.length === 0) {
+    send(response, 200, { ok: true, usage: {} })
+    return
+  }
+  if (body?.usage === false) {
+    send(response, 200, { ok: true, disabled: true, usage: {} })
+    return
+  }
+  const stats = await readSessionStatsMany(ctx, ids)
+  const usage = {}
+  for (const id of ids) usage[id] = usagePayload(stats.get(id))
+  send(response, 200, { ok: true, usage })
+}
+
+/** Open one of the plugin's own directories in the platform file manager. */
+async function serveOpenPluginDirectory(ctx, request, response) {
+  if (!allowed(request, response, 'POST')) return
+  const body = await bodyOf(request, response)
+  if (body === undefined) return
+  const which = typeof body?.which === 'string' ? body.which : 'plugin'
+  const settings = await readSettings()
+  const directories = {
+    plugin: pluginDataRoot(),
+    trash: trashRoot(),
+    backups: settings.settings.backupDirectory !== '' ? settings.settings.backupDirectory : backupsRoot(),
+    exports: settings.settings.exportDirectory !== '' ? settings.settings.exportDirectory : exportsRoot(),
+  }
+  const directory = directories[which]
+  if (directory === undefined) {
+    send(response, 400, { ok: false, code: 'bad-request', message: 'which 必须是 plugin / trash / backups / exports 之一。' })
+    return
+  }
+  try {
+    await ensurePluginDirectory(directory)
+    await openDirectory(directory)
+  } catch (error) {
+    send(response, 502, { ok: false, code: 'open-failed', message: messageOf(error) })
+    return
+  }
+  send(response, 200, { ok: true, path: directory })
+}
+
+/**
+ * Ask the Harness for one directory through its own native picker.
+ *
+ * The plugin never draws a file-system dialog of its own: `ctx.directoryPicker`
+ * is the installed backend DSH already uses for its Workspace chooser, so the
+ * window that opens is the platform's own. A profile without a native backend
+ * answers with `picker-unavailable`, and the settings form falls back to a typed
+ * path. The returned path is checked to be a directory here, so a backend that
+ * answers with a file cannot make the export writer target it.
+ * @param {object} ctx - Host Cordis context.
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {import('node:http').ServerResponse} response - the response.
+ */
+async function serveSelectDirectory(ctx, request, response) {
+  if (!allowed(request, response, 'POST')) return
+  const picker = ctx.get('directoryPicker')
+  if (picker === undefined || typeof picker.capability !== 'function') {
+    send(response, 503, {
+      ok: false,
+      code: 'picker-unavailable',
+      message: '当前 profile 没有挂载目录选择服务，请直接输入路径。',
+    })
+    return
+  }
+  let capability
+  try {
+    capability = picker.capability()
+  } catch (error) {
+    send(response, 502, { ok: false, code: 'picker-failed', message: messageOf(error) })
+    return
+  }
+  const pick = typeof capability?.pick === 'function'
+    ? capability.pick.bind(capability)
+    : typeof capability?.native?.pick === 'function' ? capability.native.pick.bind(capability.native) : null
+  if (pick === null) {
+    send(response, 503, {
+      ok: false,
+      code: 'picker-unavailable',
+      message: '当前目录选择后端只支持浏览列表，请直接输入路径。',
+    })
+    return
+  }
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 180_000)
+  let picked
+  try {
+    picked = await pick(controller.signal)
+  } catch (error) {
+    if (controller.signal.aborted) {
+      send(response, 504, { ok: false, code: 'picker-timeout', message: '选择目录超时，已取消。' })
+      return
+    }
+    send(response, 502, { ok: false, code: 'picker-failed', message: messageOf(error) })
+    return
+  } finally {
+    clearTimeout(timer)
+  }
+  if (picked === null || picked === undefined || picked === '') {
+    send(response, 200, { ok: true, canceled: true, path: null })
+    return
+  }
+  const selected = String(picked)
+  if (!(await isDirectory(selected))) {
+    send(response, 400, { ok: false, code: 'not-a-directory', message: `“${selected}” 不是目录。` })
+    return
+  }
+  send(response, 200, { ok: true, canceled: false, path: selected })
+}
+
+/**
+ * A cheap corpus fingerprint, for the page's automatic refresh.
+ *
+ * The Client polls this instead of re-reading the catalog: the answer is two
+ * numbers and a short hash, and only a changed hash makes the page pay for a
+ * fresh catalog and a fresh size scan.
+ * @param {object} ctx - Host Cordis context.
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {import('node:http').ServerResponse} response - the response.
+ */
+async function serveRevision(ctx, request, response) {
+  if (!allowed(request, response, 'GET')) return
+  send(response, 200, { ok: true, ...(await sessionRevision(ctx)) })
+}
+
+/**
+ * The session index: the stored snapshot plus its age, for the Client's
+ * "refresh on first open of a day / after two hours" decision.
+ *
+ * A missing or stale index answers `missing: true` so the page can show "使用
+ * 批量删除前先刷新" and let the first refresh build it.
+ * @param {object} ctx - Host Cordis context.
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {import('node:http').ServerResponse} response - the response.
+ */
+async function serveIndex(ctx, request, response) {
+  if (!allowed(request, response, 'GET')) return
+  const stored = await readIndex()
+  const status = await indexStatus()
+  const running = refreshRunning()
+  send(response, 200, {
+    ok: true,
+    exists: stored.index !== null,
+    code: stored.code ?? null,
+    running,
+    index: stored.index,
+    status,
+  })
+}
+
+/**
+ * Rebuild the index on demand.
+ *
+ * A refresh already in flight answers `index-busy` so the button shows
+ * 「刷新中」 and the same file is never written by two tasks. The route answers
+ * only when the build finished, which is why the Client keeps its button
+ * disabled until this returns.
+ * @param {object} ctx - Host Cordis context.
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {import('node:http').ServerResponse} response - the response.
+ */
+async function serveIndexRefresh(ctx, request, response) {
+  if (!allowed(request, response, 'POST')) return
+  const result = await refreshIndex(ctx)
+  if (result.ok !== true) {
+    send(response, result.code === 'index-busy' ? 409 : 500, result)
+    return
+  }
+  send(response, 200, { ok: true, index: result.index, status: await indexStatus() })
+}
+
+/**
+ * Read or write the banned-word file the settings page manages.
+ * @param {object} ctx - Host Cordis context.
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {import('node:http').ServerResponse} response - the response.
+ */
+async function serveBannedWords(ctx, request, response) {
+  if (request.method === 'GET') {
+    if (!sameOrigin(request)) {
+      send(response, 403, { ok: false, code: 'untrusted-origin', message: 'the request did not come from this Harness page' })
+      return
+    }
+    await ensureBannedWordsFile()
+    const list = await readBannedWords()
+    send(response, 200, { ok: true, ...list })
+    return
+  }
+  if (request.method !== 'POST') {
+    send(response, 405, { ok: false, code: 'method-not-allowed', message: 'only GET and POST are accepted' })
+    return
+  }
+  if (!sameOrigin(request)) {
+    send(response, 403, { ok: false, code: 'untrusted-origin', message: 'the request did not come from this Harness page' })
+    return
+  }
+  const body = await bodyOf(request, response)
+  if (body === undefined) return
+  if (typeof body?.raw !== 'string') {
+    send(response, 400, { ok: false, code: 'bad-request', message: 'raw 必须是文件全文。' })
+    return
+  }
+  const list = await writeBannedWords(body.raw)
+  send(response, 200, { ok: true, ...list })
 }
 
 /**
@@ -537,6 +1147,114 @@ function normalizeRoots(value) {
     roots.push({ sessionId, ...(descendants === undefined ? {} : { descendants }) })
   }
   return roots
+}
+
+/**
+ * Whether a request may proceed: the expected method, then the same-origin gate.
+ * A refusal is already written when this returns false.
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {import('node:http').ServerResponse} response - the response.
+ * @param {'GET'|'POST'} method - the method the route expects.
+ * @returns {boolean} whether the handler should continue.
+ */
+function allowed(request, response, method) {
+  if (request.method !== method) {
+    send(response, 405, { ok: false, code: 'method-not-allowed', message: `only ${method} is accepted` })
+    return false
+  }
+  if (!sameOrigin(request)) {
+    send(response, 403, { ok: false, code: 'untrusted-origin', message: 'the request did not come from this Harness page' })
+    return false
+  }
+  return true
+}
+
+/**
+ * Read a query flag. `undefined` means the caller said nothing.
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {string} name - the flag's name.
+ * @returns {boolean|undefined} the flag.
+ */
+function queryFlag(request, name) {
+  try {
+    const params = new URL(request.url ?? '/', 'http://127.0.0.1').searchParams
+    if (!params.has(name)) return undefined
+    const value = params.get(name)
+    return value !== '0' && value !== 'false'
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Read a JSON body, answering 400 when it is malformed or too large.
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {import('node:http').ServerResponse} response - the response.
+ * @returns {Promise<object|undefined>} the body, or undefined when already answered.
+ */
+async function bodyOf(request, response) {
+  try {
+    const parsed = JSON.parse(await readBody(request))
+    return parsed !== null && typeof parsed === 'object' ? parsed : {}
+  } catch (error) {
+    send(response, 400, { ok: false, code: 'bad-request', message: messageOf(error) })
+    return undefined
+  }
+}
+
+/**
+ * Read a list of Session ids, dropping anything malformed and duplicates.
+ * @param {unknown} value - the request field.
+ * @param {number} limit - how many ids to keep.
+ * @returns {string[]} the ids.
+ */
+function normalizeSessionIds(value, limit = 200) {
+  if (!Array.isArray(value)) return []
+  const ids = []
+  const seen = new Set()
+  for (const raw of value) {
+    const id = typeof raw === 'string' ? raw.trim() : ''
+    if (!SESSION_ID.test(id) || seen.has(id)) continue
+    seen.add(id)
+    ids.push(id)
+    if (ids.length >= limit) break
+  }
+  return ids
+}
+
+/**
+ * Read a list of export/backup targets: either id strings or `{ sessionId }`.
+ * @param {unknown} value - the request field.
+ * @returns {Array<{ sessionId: string }>} the targets.
+ */
+function normalizeTargets(value) {
+  if (!Array.isArray(value)) return []
+  const ids = value.map((entry) => (typeof entry === 'string' ? entry : entry?.sessionId))
+  return normalizeSessionIds(ids, 200).map((sessionId) => ({ sessionId }))
+}
+
+/**
+ * Read a list of Recycle Bin entry ids.
+ * @param {unknown} value - the request field.
+ * @returns {string[]} the ids.
+ */
+function normalizeTrashIds(value) {
+  if (!Array.isArray(value)) return []
+  const ids = []
+  for (const raw of value) {
+    const id = typeof raw === 'string' ? raw.trim() : ''
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,120}$/.test(id) || ids.includes(id)) continue
+    ids.push(id)
+  }
+  return ids.slice(0, 100)
+}
+
+/**
+ * Make one of the plugin's directories exist before it is opened.
+ * @param {string} directory - the directory.
+ */
+async function ensurePluginDirectory(directory) {
+  await ensureDirectory(directory)
 }
 
 /**
@@ -941,11 +1659,22 @@ function workspaceLabel(path) {
 /**
  * Delete the Session the user acted on, the descendants they selected, and
  * everything keyed by those ids.
+ *
+ * Two modes share this one flow, because everything before the removal step —
+ * the family walk, the selection validation, the activity gate, the stop and the
+ * terminal cleanup — is identical:
+ *
+ * - `trash` (the default) moves the family into the Recycle Bin through
+ *   `trashSessions`, which records a recoverable entry before it detaches any
+ *   DSH record.
+ * - `permanent` removes the files outright, the pre-0.8 behaviour.
+ *
+ * A `backup` request runs before either mode; a backup that throws aborts the
+ * delete with its own refusal, so a delete that promised an archive cannot
+ * proceed without one.
  * @param {object} ctx - Host Cordis context.
  * @param {string} sessionId - the Session the user acted on.
- * @param {{ stop: boolean, descendants?: string[] }} options - whether to stop
- *   running work first, and which descendants to take; omitting `descendants`
- *   means every one of them.
+ * @param {{ stop: boolean, descendants?: string[], mode?: 'trash'|'permanent', backup?: boolean, cleanCache?: boolean }} options - the request's choices.
  * @returns {Promise<object>} the removal report.
  */
 async function deleteSession(ctx, sessionId, options) {
@@ -960,9 +1689,10 @@ async function deleteSession(ctx, sessionId, options) {
     throw new DeleteRefusal(404, 'session-not-found', `找不到会话 ${sessionId} 的持久化记录。`)
   }
 
+  const mode = options.mode === 'permanent' ? 'permanent' : 'trash'
   const artifactDirectory = locateDirectory(persistence, header)
-  if (artifactDirectory === undefined) {
-    throw new DeleteRefusal(501, 'no-artifact', '当前持久化后端不提供会话工件路径，无法删除文件。')
+  if (artifactDirectory === undefined && (mode === 'permanent' || typeof persistence.locate !== 'function')) {
+    throw new DeleteRefusal(501, 'no-artifact', '当前持久化后端不提供会话工件路径，无法处理文件。')
   }
 
   const runtime = runtimeOf(ctx, sessionId)
@@ -1009,6 +1739,61 @@ async function deleteSession(ctx, sessionId, options) {
   // Agent is released, which can be long after the log is gone.
   for (const id of targets) removal.terminalsKilled += await killOwnedTerminals(ctx, id, removal)
 
+  // The root's display name is not part of the gathered family, so it is read
+  // here for the backup manifest and the Recycle Bin row.
+  const rootTitle = (await attachTitles(ctx, [{ id: sessionId, cwd: header.cwd }]))[0]?.title
+
+  const familyTargets = [
+    ...selected.map((entry) => ({
+      sessionId: entry.id,
+      kind: entry.kind,
+      ...(entry.parentId === undefined ? {} : { parentId: entry.parentId }),
+      ...(entry.title === undefined ? {} : { title: entry.title }),
+    })),
+    { sessionId, kind: 'root', ...(rootTitle === undefined ? {} : { title: rootTitle }) },
+  ]
+
+  // The backup runs before anything is moved or removed. A failure is a refusal,
+  // not a warning: the user asked for a backup and must not lose the only copy.
+  let backup = null
+  if (options.backup === true) {
+    try {
+      backup = await backupSessions(ctx, familyTargets, {
+        label: mode === 'trash' ? 'delete-to-trash' : 'delete-permanent',
+      })
+    } catch (error) {
+      throw new DeleteRefusal(409, 'backup-failed', `删除前备份失败，已中止：${messageOf(error)}`)
+    }
+  }
+
+  if (mode === 'trash') {
+    const settings = await readSettings()
+    let report
+    try {
+      report = await trashSessions(ctx, familyTargets, {
+        retentionDays: settings.settings.trashRetentionDays,
+        reason: 'single',
+        cleanCache: options.cleanCache !== false,
+      })
+    } catch (error) {
+      if (error instanceof ServiceError) throw new DeleteRefusal(error.status, error.code, error.message, error.details)
+      throw error
+    }
+    return {
+      ok: true,
+      mode: 'trash',
+      sessionId,
+      ...report,
+      kept: gathered.length - selected.length,
+      stoppedActivity: removal.stoppedActivity,
+      terminalsKilled: removal.terminalsKilled,
+      warnings: [...removal.warnings, ...report.warnings],
+      runtime,
+      activity: busy.get(sessionId) ?? [],
+      backup,
+    }
+  }
+
   // Descendants are Sessions of their own with their own logs: deepest first, so
   // no child outlives its parent by more than one call.
   const removedDescendants = []
@@ -1022,7 +1807,9 @@ async function deleteSession(ctx, sessionId, options) {
 
   return {
     ok: true,
+    mode: 'permanent',
     sessionId,
+    backup,
     removed,
     descendants: removedDescendants,
     kept: gathered.length - selected.length,
@@ -1807,7 +2594,9 @@ async function dropProjectionCheckpoint(ctx, sessionId, removal) {
 function answer(ctx, response, error, sessionId) {
   const refusal = error instanceof DeleteRefusal
     ? error
-    : new DeleteRefusal(500, 'delete-failed', messageOf(error))
+    : error instanceof ServiceError
+      ? new DeleteRefusal(error.status ?? 500, error.code, error.message, error.details)
+      : new DeleteRefusal(500, 'delete-failed', messageOf(error))
   ctx.logger?.warn?.(`[better-dsh-session-deletetool] ${sessionId}: ${refusal.code}: ${refusal.message}`)
   send(response, refusal.status, { ok: false, code: refusal.code, message: refusal.message, ...refusal.details })
 }

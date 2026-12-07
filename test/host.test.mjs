@@ -5,13 +5,24 @@
  *
  *   node --test test/host.test.mjs
  */
-import { test } from 'node:test'
+import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, writeFile, stat } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, stat, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { apply } from '../host.js'
+
+/**
+ * Every test writes through the plugin's own store, so the whole run is pointed
+ * at a temporary data directory: the trash, the backups and the settings never
+ * touch the live `~/.dsh` this plugin is installed into.
+ */
+const DATA_ROOT = await mkdtemp(join(tmpdir(), 'dsd-data-'))
+process.env.BDSD_DATA_DIR = DATA_ROOT
+after(async () => {
+  await rm(DATA_ROOT, { recursive: true, force: true })
+})
 
 /** One fake Host context carrying only what the routes touch. */
 function fakeContext({ services = {}, activity = null } = {}) {
@@ -105,7 +116,7 @@ const BATCH = '/better-dsh-session-deletetool/delete-batch'
 /** Build a temporary Session artifact directory that looks like the real one. */
 async function fakeArtifact(sessionId) {
   const root = await mkdtemp(join(tmpdir(), 'dsd-test-'))
-  const directory = join(root, '--F-OneDrive-Project_lzc--', sessionId)
+  const directory = join(root, '--F-work-demo--', sessionId)
   await mkdir(directory, { recursive: true })
   await writeFile(join(directory, 'session.v4.jsonl.zstd'), 'log')
   await writeFile(join(directory, 'session.v3.jsonl.zstd'), 'older')
@@ -159,7 +170,7 @@ function servicesFor({
     },
     sessionPersistence: {
       async stat(id) {
-        return directories.has(id) ? { header: { id, cwd: 'F:\\OneDrive\\Project_lzc' } } : undefined
+        return directories.has(id) ? { header: { id, cwd: 'F:\\work\\demo' } } : undefined
       },
       locate(header) {
         return { kind: 'jsonl', path: join(directories.get(header.id), 'session.v4.jsonl.zstd') }
@@ -223,7 +234,7 @@ function servicesFor({
   }
 }
 
-test('registers the delete, inspect, catalog and batch routes', () => {
+test('registers every route the dialogs call', () => {
   const { state } = fakeContext()
   assert.deepEqual([...state.routes.keys()].sort(), [
     DELETE,
@@ -233,6 +244,25 @@ test('registers the delete, inspect, catalog and batch routes', () => {
     '/better-dsh-session-deletetool/open-cache',
     '/better-dsh-session-deletetool/open-directory',
     '/better-dsh-session-deletetool/refresh-stats',
+    // 0.8.0: the Recycle Bin, the management surface, exports and backups.
+    '/better-dsh-session-deletetool/trash',
+    '/better-dsh-session-deletetool/trash-restore',
+    '/better-dsh-session-deletetool/trash-purge',
+    '/better-dsh-session-deletetool/trash-clean',
+    '/better-dsh-session-deletetool/settings',
+    '/better-dsh-session-deletetool/storage',
+    '/better-dsh-session-deletetool/storage-scan',
+    '/better-dsh-session-deletetool/cleanup',
+    '/better-dsh-session-deletetool/export',
+    '/better-dsh-session-deletetool/backup',
+    '/better-dsh-session-deletetool/preview-redaction',
+    '/better-dsh-session-deletetool/usage-batch',
+    '/better-dsh-session-deletetool/open-plugin-dir',
+    '/better-dsh-session-deletetool/select-directory',
+    '/better-dsh-session-deletetool/banned-words',
+    '/better-dsh-session-deletetool/revision',
+    '/better-dsh-session-deletetool/index',
+    '/better-dsh-session-deletetool/index-refresh',
   ].sort())
   assert.equal(state.routes.get(DELETE).kind, 'exact')
   assert.equal(state.routes.get(CATALOG).kind, 'exact')
@@ -244,7 +274,7 @@ test('deletes the artifact directory, the accounting and the checkpoint', async 
   const services = servicesFor({ sessionId, directory })
   const { state } = fakeContext({ services })
 
-  const response = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId }) }))
+  const response = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId, mode: 'permanent' }) }))
 
   assert.equal(response.status, 200)
   assert.equal(response.payload.ok, true)
@@ -263,7 +293,7 @@ test('deletes a Session the Host still holds open, and reports that fact', async
   const services = servicesFor({ sessionId, directory, open: true, agent: { status: 'inactive' } })
   const { state } = fakeContext({ services })
 
-  const response = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId }) }))
+  const response = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId, mode: 'permanent' }) }))
 
   assert.equal(response.status, 200)
   assert.deepEqual(response.payload.runtime, { open: true, agent: true, running: false })
@@ -279,7 +309,7 @@ test('refuses while work runs, then stops it and deletes on request', async () =
     activity: () => [{ kind: 'turn' }, { kind: 'job', items: [{ id: 'job-1', label: 'build' }] }],
   })
 
-  const refused = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId }) }))
+  const refused = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId, mode: 'permanent' }) }))
   assert.equal(refused.status, 409)
   assert.equal(refused.payload.code, 'session-active')
   assert.deepEqual(refused.payload.activity.map((entry) => entry.kind), ['turn', 'job'])
@@ -287,7 +317,7 @@ test('refuses while work runs, then stops it and deletes on request', async () =
   assert.equal((await stat(directory)).isDirectory(), true)
   assert.deepEqual(state.stopped, [])
 
-  const accepted = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId, stop: true }) }))
+  const accepted = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId, stop: true, mode: 'permanent' }) }))
   assert.equal(accepted.status, 200)
   assert.equal(accepted.payload.stoppedActivity, true)
   assert.deepEqual(state.stopped, [sessionId])
@@ -311,7 +341,7 @@ test('takes the subagent descendants with it, deepest first', async () => {
   })
   const { state } = fakeContext({ services })
 
-  const response = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId }) }))
+  const response = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId, mode: 'permanent' }) }))
 
   assert.equal(response.status, 200)
   assert.deepEqual(response.payload.descendants.map((entry) => entry.sessionId), [grandChildId, childId])
@@ -371,7 +401,7 @@ test('takes forked conversations with it, from the header lineage', async () => 
   })
   const { state } = fakeContext({ services })
 
-  const response = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId }) }))
+  const response = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId, mode: 'permanent' }) }))
 
   assert.equal(response.status, 200)
   assert.deepEqual(response.payload.descendants.map((entry) => [entry.sessionId, entry.kind]), [
@@ -554,10 +584,10 @@ test('leaves a fork whose parent is gone out of a live Session family', async ()
     directory,
     extraDirectories: { [forkId]: forkDirectory },
     lineage: [
-      { header: { id: sessionId, createdAt: 10, cwd: 'F:\\\\OneDrive\\\\Project_lzc' } },
+      { header: { id: sessionId, createdAt: 10, cwd: 'F:\\\\work\\\\demo' } },
       // The fork names a parent the corpus no longer holds, and shares its cwd:
       // it used to be broadcast into every root of this workspace.
-      { header: { id: forkId, parentSession: 'session-gone', isSeeded: true, cwd: 'F:\\\\OneDrive\\\\Project_lzc' } },
+      { header: { id: forkId, parentSession: 'session-gone', isSeeded: true, cwd: 'F:\\\\work\\\\demo' } },
     ],
   })
   const { state } = fakeContext({ services })
@@ -627,7 +657,7 @@ test('deletes only the descendants the Client selected', async () => {
   const { state } = fakeContext({ services })
 
   const response = await call(state, DELETE, fakeRequest({
-    body: JSON.stringify({ sessionId, descendants: [takenId] }),
+    body: JSON.stringify({ sessionId, descendants: [takenId], mode: 'permanent' }),
   }))
 
   assert.equal(response.status, 200)
@@ -659,7 +689,7 @@ test('refuses a descendant id that is not in the family', async () => {
   const { state } = fakeContext({ services })
 
   const response = await call(state, DELETE, fakeRequest({
-    body: JSON.stringify({ sessionId, descendants: [childId, outsiderId] }),
+    body: JSON.stringify({ sessionId, descendants: [childId, outsiderId], mode: 'permanent' }),
   }))
 
   assert.equal(response.status, 400)
@@ -693,7 +723,7 @@ test('asks every Session in the set about its own work', async () => {
     activity: (id) => (id === busyChildId ? [{ kind: 'job', items: [{ id: 'job-9', label: '长任务' }] }] : []),
   })
 
-  const refused = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId }) }))
+  const refused = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId, mode: 'permanent' }) }))
   assert.equal(refused.status, 409)
   assert.equal(refused.payload.code, 'session-active')
   assert.deepEqual(refused.payload.activeSessions.map((entry) => entry.sessionId), [busyChildId])
@@ -702,7 +732,7 @@ test('asks every Session in the set about its own work', async () => {
   assert.equal(refused.payload.activeSessions[0].activity[0].items[0].label, '长任务')
   assert.equal((await stat(busyDirectory)).isDirectory(), true)
 
-  const accepted = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId, stop: true }) }))
+  const accepted = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId, stop: true, mode: 'permanent' }) }))
   assert.equal(accepted.status, 200)
   assert.equal(accepted.payload.stoppedActivity, true)
   assert.deepEqual(state.stopped, [busyChildId])
@@ -719,7 +749,7 @@ test('closes the shells a deleted Session owned', async () => {
   services.terminals.hasTerminal(agent, 'term-2')
   const { state } = fakeContext({ services })
 
-  const response = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId }) }))
+  const response = await call(state, DELETE, fakeRequest({ body: JSON.stringify({ sessionId, mode: 'permanent' }) }))
 
   assert.equal(response.status, 200)
   assert.equal(response.payload.terminalsKilled, 2)
@@ -739,9 +769,9 @@ test('catalog groups sessions by workspace and names each row\'s place in its fa
     sessionId: parentId,
     directory,
     lineage: [
-      { header: { id: parentId, createdAt: 400, cwd: 'F:\\OneDrive\\Project_lzc' } },
-      { header: { id: forkedId, createdAt: 300, cwd: 'F:\\OneDrive\\Project_lzc', parentSession: parentId, isSeeded: true } },
-      { header: { id: spawnedId, createdAt: 200, cwd: 'F:\\OneDrive\\Project_lzc', parentSession: parentId, origin: 'subagent' } },
+      { header: { id: parentId, createdAt: 400, cwd: 'F:\\work\\demo' } },
+      { header: { id: forkedId, createdAt: 300, cwd: 'F:\\work\\demo', parentSession: parentId, isSeeded: true } },
+      { header: { id: spawnedId, createdAt: 200, cwd: 'F:\\work\\demo', parentSession: parentId, origin: 'subagent' } },
       { header: { id: lonelyId, createdAt: 100, cwd: 'F:\\Elsewhere' } },
       { header: { id: orphanId, createdAt: 50, parentSession: 'session-gone', cwd: 'F:\\Nowhere' } },
       // No cwd and no Workspace account: the only way into the ungrouped section.
@@ -755,8 +785,8 @@ test('catalog groups sessions by workspace and names each row\'s place in its fa
   // and then to the ungrouped section.
   services.workspaceRegistry.list = () => [{
     id: 'ws-1',
-    title: 'Project_lzc',
-    path: 'F:\\OneDrive\\Project_lzc',
+    title: 'demo',
+    path: 'F:\\work\\demo',
     sessionIds: [parentId, forkedId, spawnedId],
     detachSession: async () => {},
   }]
@@ -765,7 +795,7 @@ test('catalog groups sessions by workspace and names each row\'s place in its fa
   const response = await call(state, CATALOG, fakeRequest({ method: 'GET' }))
 
   assert.equal(response.status, 200)
-  assert.deepEqual(response.payload.workspaces.map((group) => group.title), ['Project_lzc', 'Elsewhere', 'Nowhere', '未归类'])
+  assert.deepEqual(response.payload.workspaces.map((group) => group.title), ['demo', 'Elsewhere', 'Nowhere', '未归类'])
   const owned = response.payload.workspaces[0]
   assert.equal(owned.workspaceId, 'ws-1')
   // Parents lead their children, and each row says whether it has children.
@@ -778,9 +808,9 @@ test('catalog groups sessions by workspace and names each row\'s place in its fa
   assert.equal(parent.derived, 1)
   // A Session with no title event still reads as its project directory; one with
   // a durable title reads as that title.
-  assert.equal(parent.title, 'Project_lzc')
+  assert.equal(parent.title, 'demo')
   assert.equal(owned.sessions[1].title, `标题 ${forkedId.slice(-4)}`)
-  assert.equal(owned.sessions[2].title, 'Project_lzc')
+  assert.equal(owned.sessions[2].title, 'demo')
   assert.equal(owned.sessions[1].kind, 'derived')
   assert.equal(owned.sessions[1].parentId, parentId)
   assert.equal(owned.sessions[2].kind, 'subagent')
@@ -814,12 +844,13 @@ test('batch delete runs each root and reports only the failures', async () => {
     sessionId: okId,
     directory,
     extraDirectories: { [childId]: childDirectory },
-    lineage: [{ header: { id: childId, createdAt: 10, cwd: 'F:\\OneDrive\\Project_lzc', parentSession: okId, origin: 'subagent' } }],
+    lineage: [{ header: { id: childId, createdAt: 10, cwd: 'F:\\work\\demo', parentSession: okId, origin: 'subagent' } }],
   })
   const { state } = fakeContext({ services })
 
   const response = await call(state, BATCH, fakeRequest({
     body: JSON.stringify({
+      mode: 'permanent',
       roots: [
         { sessionId: okId, descendants: [childId] },
         { sessionId: missingId, descendants: [] },

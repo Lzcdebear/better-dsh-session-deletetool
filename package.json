@@ -1,14 +1,14 @@
 {
   "name": "better-dsh-session-deletetool",
-  "version": "0.7.5",
+  "version": "0.8.6",
   "type": "module",
-  "description": "Delete a conversation from the DSH sidebar instead of only archiving it, and see the whole family it spawned — every subagent session and derived conversation, nested — before choosing which of them go with it; delete many at once from the trash icon beside the workspace search, aligned with the icons around it and visible under every dsh-claude-style search style. / 在会话菜单里真正删除对话；确认框会把整个家族（子智能体、派生对话及其下一层）按层级画出来，删之前先看得见，并可勾选连带删除哪些；工作区搜索图标左侧另有批量删除入口（兼容 dsh-claude-style 主题的搜索框样式三档，图标自动对齐相邻图标）。",
+  "description": "A safe, recoverable conversation manager for DeepSeek Harness: delete a conversation into a plugin-owned Recycle Bin instead of losing it, restore it with its Workspace slot and parent relation, back it up to ZIP before deleting, export it as Markdown, HTML, JSON or a family ZIP with a shared redaction pass, and see exact disk usage per conversation, Workspace, bin and backup folder. / 在会话菜单里安全删除对话：默认先移入插件回收站，可恢复；删除前可先导出 ZIP 备份；支持 Markdown/HTML/JSON/ZIP 导出，导出前统一脱敏；可按会话、工作区、回收站与备份目录查看真实磁盘占用；批量页为无分页的单页滚动工作区，用量页用同一套家族树展示 Token 与磁盘，所有下拉框统一为圆角深色样式。",
   "license": "MIT",
   "author": "Lzcdebear",
   "icon": "./icon.svg",
   "meta": {
-    "title": "会话删除 / Session Delete",
-    "description": "会话「⋯」菜单里多一项「删除会话」：确认框会把整个家族按层级画成一棵树（子智能体会话、派生对话，以及派生对话自己带出的下一层，可折叠、可逐项勾选），这是 DSH 里唯一能看清这种父子关系的地方；确认后删掉日志、工程记录与投影缓存，不只是归档隐藏。工作区搜索图标左侧另有批量删除入口，按工作区分区列出全部会话，勾母会话连带子会话，也可以单独勾选子会话；图标与相邻图标自动对齐、同色，兼容 dsh-claude-style（Nwflower）主题的搜索框样式三档。"
+    "title": "会话管理 / Session Manager",
+    "description": "会话「⋯」菜单里多一项「删除会话」，默认把整个家族移入插件回收站而不是永久删除：回收站记录原始路径、工作区位置、父子关系与到期时间，可单个或批量恢复，也可永久清理。删除前可先导出 ZIP 备份，备份失败会中止删除；同一份会话可导出 Markdown / HTML / JSON / ZIP，导出前统一遮蔽本地路径、邮箱、API Key、令牌与密码。批量页与「会话管理」入口还提供真实磁盘占用统计与只给建议、不自动删除的智能清理；批量页无分页、所有项目组默认展开并在列表内滚动，用量页用同一套家族树与顶部语料卡展示 Token 和磁盘，所有下拉框共用一套圆角深色 SelectBox 样式。"
   },
   "keywords": [
     "deepseek-harness",
@@ -17,6 +17,10 @@
     "session",
     "conversation",
     "delete",
+    "trash",
+    "recycle-bin",
+    "export",
+    "backup",
     "archive"
   ],
   "repository": {
@@ -47,12 +51,25 @@
     }
   },
   "scripts": {
-    "test": "node --test test/host.test.mjs"
+    "test": "node --test test/host.test.mjs test/units.test.mjs test/manage.test.mjs"
   },
   "files": [
     "host.js",
     "client.js",
     "session-model.js",
+    "session-service.js",
+    "session-index.js",
+    "banned-words.js",
+    "trash-store.js",
+    "backup-store.js",
+    "export-formats.js",
+    "storage-scan.js",
+    "cleanup.js",
+    "redact.js",
+    "redact-rules.js",
+    "zip-writer.js",
+    "fs-utils.js",
+    "plugin-paths.js",
     "cordis.patch.yml",
     "icon.svg",
     "README.md",

@@ -34,6 +34,22 @@ window.__ModuleLoader__.load({
     const BATCH_PATH = '/better-dsh-session-deletetool/delete-batch'
     const OPEN_DIRECTORY_PATH = '/better-dsh-session-deletetool/open-directory'
     const OPEN_CACHE_PATH = '/better-dsh-session-deletetool/open-cache'
+    const TRASH_PATH = '/better-dsh-session-deletetool/trash'
+    const TRASH_RESTORE_PATH = '/better-dsh-session-deletetool/trash-restore'
+    const TRASH_PURGE_PATH = '/better-dsh-session-deletetool/trash-purge'
+    const TRASH_CLEAN_PATH = '/better-dsh-session-deletetool/trash-clean'
+    const SETTINGS_PATH = '/better-dsh-session-deletetool/settings'
+    const STORAGE_PATH = '/better-dsh-session-deletetool/storage'
+    const STORAGE_SCAN_PATH = '/better-dsh-session-deletetool/storage-scan'
+    const CLEANUP_PATH = '/better-dsh-session-deletetool/cleanup'
+    const EXPORT_PATH = '/better-dsh-session-deletetool/export'
+    const USAGE_BATCH_PATH = '/better-dsh-session-deletetool/usage-batch'
+    const OPEN_PLUGIN_PATH = '/better-dsh-session-deletetool/open-plugin-dir'
+    const SELECT_DIRECTORY_PATH = '/better-dsh-session-deletetool/select-directory'
+    const BANNED_WORDS_PATH = '/better-dsh-session-deletetool/banned-words'
+    const REVISION_PATH = '/better-dsh-session-deletetool/revision'
+    const INDEX_PATH = '/better-dsh-session-deletetool/index'
+    const INDEX_REFRESH_PATH = '/better-dsh-session-deletetool/index-refresh'
 
 
     const DICT = {
@@ -106,6 +122,8 @@ window.__ModuleLoader__.load({
         'batch.rowFamily': '会话家族',
         'dialog.title': '删除会话',
         'dialog.desc': '将永久删除“{title}”：会话日志、工程记录与投影缓存都会被移除，无法撤销。',
+        'dialog.descTrash': '“{title}”会先移入回收站：日志、工程记录与投影缓存从当前列表移除，可在回收站恢复。',
+        'dialog.permanentDone': '已永久删除。',
         'dialog.untitled': '未命名会话',
         'dialog.cancel': '取消',
         'dialog.checking': '检查中…',
@@ -162,6 +180,128 @@ window.__ModuleLoader__.load({
         'dialog.familyCard': '会话家族',
         'dialog.tokensUnit': 'Tokens',
         'dialog.siblingsNote': '该会话包含 {subagents} 个子会话和 {derived} 个派生会话。',
+        'menu.export': '导出会话',
+        'dialog.mode': '删除方式',
+        'dialog.modeTrash': '移入回收站（可恢复）',
+        'dialog.modeTrashHint': '会话会先移入插件回收站，默认保留 {days} 天，可在“会话管理”里恢复。',
+        'dialog.modePermanent': '永久删除（不可恢复）',
+        'dialog.modePermanentHint': '直接删除会话文件，无法恢复。',
+        'dialog.backup': '删除前备份',
+        'dialog.backupHint': '先导出 ZIP 备份；备份失败会中止删除。',
+        'dialog.backupDone': '已备份：{path}',
+        'dialog.trashDone': '已移入回收站，可在“会话管理”的回收站里恢复。',
+        'batch.modeTrash': '移入回收站',
+        'batch.modePermanent': '永久删除',
+        'batch.backup': '删除前备份',
+        'manage.icon': '会话管理',
+        'manage.title': '会话管理',
+        'manage.tabTrash': '回收站',
+        'manage.tabStorage': '磁盘占用',
+        'manage.tabCleanup': '智能清理',
+        'manage.tabSettings': '设置',
+        'manage.loading': '读取中…',
+        'manage.refresh': '刷新',
+        'manage.close': '关闭',
+        'manage.failed': '操作失败',
+        'manage.openPlugin': '打开插件目录',
+        'trash.desc': '删除的会话先进入这里；恢复会把文件、工作区位置和父子关系放回去，到期后可清理。',
+        'trash.empty': '回收站是空的。',
+        'trash.deletedAt': '删除于 {time}',
+        'trash.purgeAt': '计划清理 {time}',
+        'trash.sessions': '{n} 个会话',
+        'trash.retention': '保留 {n} 天',
+        'trash.expired': '已过期',
+        'trash.broken': '条目损坏：目录仍在，但清单读不到',
+        'trash.restore': '恢复',
+        'trash.restoreAll': '恢复全部',
+        'trash.purge': '永久删除',
+        'trash.purgeAll': '清空回收站',
+        'trash.clean': '清理过期',
+        'trash.confirmPurge': '永久删除后无法恢复，确认删除 {n} 个条目？',
+        'trash.confirmPurgeAll': '确认清空回收站？这会永久删除全部 {n} 个条目。',
+        'trash.restored': '已恢复 {n} 个条目。',
+        'trash.purged': '已永久删除 {n} 个条目。',
+        'trash.conflict': '有 {n} 个冲突项，没有恢复：{reason}',
+        'trash.cleaned': '已清理 {n} 个过期条目。',
+        'trash.open': '打开回收站目录',
+        'storage.desc': '按真实文件大小统计，不用估算值。索引只读一次，大小按批扫描，随时可以取消。',
+        'storage.scan': '扫描大小',
+        'storage.scanning': '正在扫描 {done}/{total}',
+        'storage.cancel': '取消扫描',
+        'storage.session': '会话',
+        'storage.family': '会话家族',
+        'storage.workspace': '工作区',
+        'storage.trash': '回收站',
+        'storage.backups': '备份目录',
+        'storage.exports': '导出目录',
+        'storage.partial': '统计不完整（部分文件无法访问）',
+        'storage.top': '占用最大的会话',
+        'storage.refresh': '刷新索引',
+        'storage.total': '合计',
+        'storage.unscanned': '未扫描',
+        'cleanup.desc': '这里只列出建议，不会自动删除；勾选后可移入回收站。',
+        'cleanup.empty': '按当前规则没有找到建议清理的会话。',
+        'cleanup.policy': '规则：超过 {days} 天未更新、大于 {size}、已归档、父会话不存在。',
+        'cleanup.toTrash': '移入回收站',
+        'cleanup.needsScan': '还有 {n} 个会话没有扫描大小，请先去“磁盘占用”扫描。',
+        'settings.retention': '回收站保留天数',
+        'settings.autoCleanup': '打开回收站时自动清理过期条目',
+        'settings.backupDir': '备份目录',
+        'settings.exportDir': '导出目录',
+        'settings.redact': '导出默认脱敏',
+        'settings.redactHint': '遮蔽本地路径、邮箱、API Key、令牌与密码。',
+        'settings.save': '保存设置',
+        'settings.saved': '已保存。',
+        'settings.dirHint': '留空使用插件默认目录。',
+        'export.title': '导出会话',
+        'export.format': '导出格式',
+        'export.md': 'Markdown',
+        'export.html': 'HTML',
+        'export.json': 'JSON',
+        'export.zip': 'ZIP（含原始文件）',
+        'export.redact': '导出前脱敏',
+        'export.family': '含子智能体与派生会话',
+        'export.run': '导出',
+        'export.running': '正在导出…',
+        'export.done': '已导出：{path}',
+        'export.findings': '已遮蔽：{summary}',
+        'export.failed': '导出失败',
+        'export.directory': '目标目录',
+        'export.choose': '选择目录',
+        'export.setDefault': '设为默认路径',
+        'export.defaultDir': '插件默认目录（未设置）',
+        'export.redactHint': '脱敏为尽力而为，无法保证 100% 清除，分享前请自行复核。',
+        'manage.tabBatch': '批量会话删除',
+        'manage.tabUsage': '用量与占用',
+        'manage.batchDesc': '批量删除入口：点下面的按钮打开会话家族列表，勾选、筛选后删除。',
+        'manage.batchOpen': '打开批量删除列表',
+        'manage.batchCount': '共 {n} 个会话',
+        'usage.desc': '每个会话的 Token 用量与真实磁盘占用。打开时先用本地缓存，后台核对文件是否变化并自动刷新。',
+        'usage.tokensTotal': 'Token 总量',
+        'usage.summaryTitle': '用量与占用总览',
+        'usage.diskTotal': '磁盘占用',
+        'usage.diskMeasured': '已测 {m}/{n} 个会话',
+        'usage.sortBytes': '按磁盘排序',
+        'usage.off': '已关闭',
+        'settings.autoTitle': '自动删除与保留',
+        'settings.autoCleanupHint': '开启后，打开回收站时会清掉已过保留期的条目。',
+        'settings.exportTitle': '导出默认设置',
+        'settings.exportFormat': '默认格式',
+        'settings.redactTitle': '脱敏',
+        'settings.pathMode': '路径处理',
+        'settings.pathModeAll': '整段替换',
+        'settings.pathModeUser': '仅替换用户名段',
+        'settings.redactNote': '脱敏为尽力而为，无法保证 100% 清除，分享前请自行复核。',
+        'settings.bannedTitle': '自定义违禁词',
+        'settings.bannedSave': '保存违禁词',
+        'settings.bannedSaved': '违禁词已保存。',
+        'settings.backupTitle': '备份目录',
+        'settings.openExports': '打开导出目录',
+        'cleanup.upcomingTitle': '即将自动清理（{n}）',
+        'cleanup.upcomingDesc': '这些回收站条目已超过保留期，点“清理过期”会永久删除。',
+        'batch.refreshing': '刷新中',
+        'batch.indexNote': '索引 {time} · {sessions} 个会话 · {groups} 个目录',
+        'batch.indexMissing': '还没有会话索引。使用批量删除前请先刷新。',
       },
       en: {
         'menu.delete': 'Delete conversation',
@@ -232,6 +372,8 @@ window.__ModuleLoader__.load({
         'batch.rowFamily': 'Whole family',
         'dialog.title': 'Delete conversation',
         'dialog.desc': '“{title}” will be deleted permanently: its session log, workspace account and projection cache are removed. This cannot be undone.',
+        'dialog.descTrash': '“{title}” moves into the Recycle Bin: its log, workspace account and projection cache leave the live list, and it can be restored from the bin.',
+        'dialog.permanentDone': 'Deleted permanently.',
         'dialog.untitled': 'Untitled conversation',
         'dialog.cancel': 'Cancel',
         'dialog.checking': 'Checking…',
@@ -288,6 +430,128 @@ window.__ModuleLoader__.load({
         'dialog.familyCard': 'Conversation family',
         'dialog.tokensUnit': 'tokens',
         'dialog.siblingsNote': 'This conversation contains {subagents} subagent and {derived} forked conversation(s).',
+        'menu.export': 'Export conversation',
+        'dialog.mode': 'Delete mode',
+        'dialog.modeTrash': 'Move to Recycle Bin (recoverable)',
+        'dialog.modeTrashHint': 'The conversation moves into the plugin’s Recycle Bin, kept {days} days by default, and can be restored from Session Manager.',
+        'dialog.modePermanent': 'Delete permanently (unrecoverable)',
+        'dialog.modePermanentHint': 'Removes the session files outright; there is no restore.',
+        'dialog.backup': 'Back up before deleting',
+        'dialog.backupHint': 'Writes a ZIP first; a failed backup aborts the delete.',
+        'dialog.backupDone': 'Backed up: {path}',
+        'dialog.trashDone': 'Moved to the Recycle Bin; restore it from Session Manager.',
+        'batch.modeTrash': 'Move to Recycle Bin',
+        'batch.modePermanent': 'Delete permanently',
+        'batch.backup': 'Back up before deleting',
+        'manage.icon': 'Session Manager',
+        'manage.title': 'Session Manager',
+        'manage.tabTrash': 'Recycle Bin',
+        'manage.tabStorage': 'Disk usage',
+        'manage.tabCleanup': 'Smart cleanup',
+        'manage.tabSettings': 'Settings',
+        'manage.loading': 'Loading…',
+        'manage.refresh': 'Refresh',
+        'manage.close': 'Close',
+        'manage.failed': 'Action failed',
+        'manage.openPlugin': 'Open plugin folder',
+        'trash.desc': 'Deleted conversations land here first. Restoring puts back the files, the Workspace slot and the parent relation; entries are purged after their retention.',
+        'trash.empty': 'The Recycle Bin is empty.',
+        'trash.deletedAt': 'Deleted {time}',
+        'trash.purgeAt': 'Purge scheduled {time}',
+        'trash.sessions': '{n} conversation(s)',
+        'trash.retention': 'Kept {n} days',
+        'trash.expired': 'Expired',
+        'trash.broken': 'Broken entry: the folder is there but its manifest cannot be read',
+        'trash.restore': 'Restore',
+        'trash.restoreAll': 'Restore all',
+        'trash.purge': 'Delete permanently',
+        'trash.purgeAll': 'Empty the Recycle Bin',
+        'trash.clean': 'Purge expired',
+        'trash.confirmPurge': 'Deleting permanently cannot be undone. Purge {n} entries?',
+        'trash.confirmPurgeAll': 'Empty the Recycle Bin? This permanently deletes all {n} entries.',
+        'trash.restored': 'Restored {n} entries.',
+        'trash.purged': 'Permanently deleted {n} entries.',
+        'trash.conflict': '{n} entries conflict and were not restored: {reason}',
+        'trash.cleaned': 'Purged {n} expired entries.',
+        'trash.open': 'Open Recycle Bin folder',
+        'storage.desc': 'Exact file sizes, never an estimate. The index is read once; sizes are scanned in batches and the scan can be cancelled.',
+        'storage.scan': 'Scan sizes',
+        'storage.scanning': 'Scanning {done}/{total}',
+        'storage.cancel': 'Cancel scan',
+        'storage.session': 'Conversation',
+        'storage.family': 'Family',
+        'storage.workspace': 'Workspace',
+        'storage.trash': 'Recycle Bin',
+        'storage.backups': 'Backup folder',
+        'storage.exports': 'Export folder',
+        'storage.partial': 'Incomplete (some files could not be read)',
+        'storage.top': 'Largest conversations',
+        'storage.refresh': 'Refresh index',
+        'storage.total': 'Total',
+        'storage.unscanned': 'Not scanned',
+        'cleanup.desc': 'Suggestions only — nothing is deleted automatically. Tick rows to move them to the Recycle Bin.',
+        'cleanup.empty': 'No conversation matches the current rules.',
+        'cleanup.policy': 'Rules: not updated for {days} days, larger than {size}, archived, or whose parent is gone.',
+        'cleanup.toTrash': 'Move to Recycle Bin',
+        'cleanup.needsScan': '{n} conversations have no measured size yet; scan them in Disk usage first.',
+        'settings.retention': 'Recycle Bin retention (days)',
+        'settings.autoCleanup': 'Purge expired entries when the bin opens',
+        'settings.backupDir': 'Backup folder',
+        'settings.exportDir': 'Export folder',
+        'settings.redact': 'Redact exports by default',
+        'settings.redactHint': 'Masks local paths, emails, API keys, tokens and passwords.',
+        'settings.save': 'Save settings',
+        'settings.saved': 'Saved.',
+        'settings.dirHint': 'Leave empty for the plugin default.',
+        'export.title': 'Export conversation',
+        'export.format': 'Format',
+        'export.md': 'Markdown',
+        'export.html': 'HTML',
+        'export.json': 'JSON',
+        'export.zip': 'ZIP (with original files)',
+        'export.redact': 'Redact before exporting',
+        'export.family': 'Include subagents and forked conversations',
+        'export.run': 'Export',
+        'export.running': 'Exporting…',
+        'export.done': 'Exported: {path}',
+        'export.findings': 'Masked: {summary}',
+        'export.failed': 'Export failed',
+        'export.directory': 'Destination',
+        'export.choose': 'Choose folder',
+        'export.setDefault': 'Set as default path',
+        'export.defaultDir': 'Plugin default (not set)',
+        'export.redactHint': 'Redaction is best-effort: it cannot guarantee 100% removal. Review before sharing.',
+        'manage.tabBatch': 'Bulk delete',
+        'manage.tabUsage': 'Usage & size',
+        'manage.batchDesc': 'The bulk entry: press the button below to open the family list, then tick, filter and delete.',
+        'manage.batchOpen': 'Open the bulk list',
+        'manage.batchCount': '{n} conversations',
+        'usage.desc': 'Token usage and exact disk size per conversation. The panes draw from a local cache first, then check for changed files in the background.',
+        'usage.tokensTotal': 'Total tokens',
+        'usage.summaryTitle': 'Usage and footprint',
+        'usage.diskTotal': 'Disk usage',
+        'usage.diskMeasured': '{m}/{n} conversations measured',
+        'usage.sortBytes': 'Sort by disk',
+        'usage.off': 'Off',
+        'settings.autoTitle': 'Auto-delete and retention',
+        'settings.autoCleanupHint': 'When on, opening the Recycle Bin purges entries past their retention.',
+        'settings.exportTitle': 'Export defaults',
+        'settings.exportFormat': 'Default format',
+        'settings.redactTitle': 'Redaction',
+        'settings.pathMode': 'Path handling',
+        'settings.pathModeAll': 'Replace the whole path',
+        'settings.pathModeUser': 'Replace only the account name',
+        'settings.redactNote': 'Redaction is best-effort: it cannot guarantee 100% removal. Review before sharing.',
+        'settings.bannedTitle': 'Banned words',
+        'settings.bannedSave': 'Save banned words',
+        'settings.bannedSaved': 'Banned words saved.',
+        'settings.backupTitle': 'Backup folder',
+        'settings.openExports': 'Open export folder',
+        'cleanup.upcomingTitle': 'About to be purged ({n})',
+        'cleanup.upcomingDesc': 'These Recycle Bin entries are past their retention; “Purge expired” deletes them for good.',
+        'batch.refreshing': 'Refreshing',
+        'batch.indexNote': 'Index {time} · {sessions} conversations · {groups} folders',
+        'batch.indexMissing': 'No session index yet. Refresh before bulk-deleting.',
       },
     }
 
@@ -333,6 +597,41 @@ window.__ModuleLoader__.load({
     function settle() {
       pending = null
       for (const listener of [...listeners]) listener()
+    }
+
+    // ---- the pending export request, shared by the menu row and its dialog ----
+    let exportPending = null
+    const exportListeners = new Set()
+    function subscribeExport(listener) {
+      exportListeners.add(listener)
+      return () => exportListeners.delete(listener)
+    }
+    function getExportPending() {
+      return exportPending
+    }
+    function openExport(request) {
+      exportPending = request
+      for (const listener of [...exportListeners]) listener()
+    }
+    function settleExport() {
+      exportPending = null
+      for (const listener of [...exportListeners]) listener()
+    }
+
+    // ---- the Session Manager's open state ------------------------------------
+    let manageOpen = false
+    const manageListeners = new Set()
+    function subscribeManage(listener) {
+      manageListeners.add(listener)
+      return () => manageListeners.delete(listener)
+    }
+    function getManageOpen() {
+      return manageOpen
+    }
+    function setManageOpen(next) {
+      if (manageOpen === next) return
+      manageOpen = next
+      for (const listener of [...manageListeners]) listener()
     }
 
     // ---- the bulk view, opened from the icon beside the workspace search ----
@@ -471,12 +770,20 @@ window.__ModuleLoader__.load({
      * @param stop - whether running work may be stopped first.
      * @param descendants - the descendant ids the user ticked; always sent, so
      *   the Host deletes exactly what the dialog showed.
+     * @param mode - `trash` (the default) or `permanent`.
+     * @param backup - whether the Host must write a ZIP before deleting.
      */
-    async function deleteSession(sessionId, stop, descendants) {
+    async function deleteSession(sessionId, stop, descendants, mode, backup) {
       const response = await fetch(DELETE_PATH, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ sessionId, stop: stop === true, descendants }),
+        body: JSON.stringify({
+          sessionId,
+          stop: stop === true,
+          descendants,
+          mode: mode === 'permanent' ? 'permanent' : 'trash',
+          backup: backup === true,
+        }),
       })
       const payload = await response.json().catch(() => null)
       if (!response.ok || payload?.ok !== true) throw failureOf(payload, response)
@@ -510,16 +817,138 @@ window.__ModuleLoader__.load({
      * @param roots - the ticked roots, each with its own descendant selection.
      * @param stop - whether running work may be stopped first.
      * @param cleanCache - whether the projection cache goes with each Session.
+     * @param mode - `trash` (the default) or `permanent`.
+     * @param backup - whether one batch ZIP is written before the first delete.
      */
-    async function deleteBatch(roots, stop, cleanCache) {
+    async function deleteBatch(roots, stop, cleanCache, mode, backup) {
       const response = await fetch(BATCH_PATH, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ roots, stop: stop === true, cleanCache: cleanCache !== false }),
+        body: JSON.stringify({
+          roots,
+          stop: stop === true,
+          cleanCache: cleanCache !== false,
+          mode: mode === 'permanent' ? 'permanent' : 'trash',
+          backup: backup === true,
+        }),
       })
       const payload = await response.json().catch(() => null)
       if (!response.ok || payload?.ok !== true) throw failureOf(payload, response)
       return payload
+    }
+
+    /**
+     * One JSON POST to one of the management routes.
+     *
+     * Every route answers with `ok` at the top level; a refusal carries a
+     * readable message and a stable code, which `failureOf` already knows how to
+     * turn into an Error the dialogs can print.
+     * @param path - the route.
+     * @param body - the JSON body.
+     * @returns {Promise<object>} the Host's answer.
+     */
+    async function postJson(path, body) {
+      const response = await fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body ?? {}),
+      })
+      const payload = await response.json().catch(() => null)
+      if (!response.ok || payload?.ok !== true) throw failureOf(payload, response)
+      return payload
+    }
+
+    /** One JSON GET, for the routes that take no body. */
+    async function getJson(path) {
+      const response = await fetch(path, { cache: 'no-store' })
+      const payload = await response.json().catch(() => null)
+      if (!response.ok || payload?.ok !== true) throw failureOf(payload, response)
+      return payload
+    }
+
+    /** The Recycle Bin listing. */
+    async function fetchTrash() {
+      return getJson(`${TRASH_PATH}?cleanup=1`)
+    }
+
+    /** Restore entries; the Host answers with conflicts instead of overwriting. */
+    async function restoreTrashEntries(trashIds, force) {
+      return postJson(TRASH_RESTORE_PATH, { trashIds, force: force === true })
+    }
+
+    /** Delete entries for good; the Host requires `confirm`. */
+    async function purgeTrashEntries(trashIds) {
+      return postJson(TRASH_PURGE_PATH, { trashIds, confirm: true })
+    }
+
+    /** Purge every entry past its retention. */
+    async function cleanTrash() {
+      return postJson(TRASH_CLEAN_PATH, {})
+    }
+
+    /** The storage index plus the plugin's own store sizes. */
+    async function fetchStorage() {
+      return getJson(STORAGE_PATH)
+    }
+
+    /** Measure one batch of Sessions. */
+    async function scanStorage(ids, fresh) {
+      return postJson(STORAGE_SCAN_PATH, { ids, fresh: fresh === true })
+    }
+
+    /** Cleanup suggestions over the Sessions that were measured. */
+    async function fetchCleanup(ids, policy) {
+      return postJson(CLEANUP_PATH, { ids, policy })
+    }
+
+    /** Export one or more Sessions. */
+    async function exportSessions(targets, format, redact, includeFiles, directory) {
+      return postJson(EXPORT_PATH, {
+        targets,
+        format,
+        redact: redact !== false,
+        includeFiles: includeFiles === true,
+        ...(typeof directory === 'string' && directory !== '' ? { directory } : {}),
+      })
+    }
+
+    /** Read the plugin settings. */
+    async function fetchSettings() {
+      return getJson(SETTINGS_PATH)
+    }
+
+    /** Write the plugin settings. */
+    async function saveSettings(settings) {
+      return postJson(SETTINGS_PATH, { settings })
+    }
+
+    /** Open one of the plugin's own directories. */
+    async function openPluginDirectory(which) {
+      return postJson(OPEN_PLUGIN_PATH, { which })
+    }
+
+    /** Fold usage for one batch of Sessions. */
+    async function fetchUsageBatch(ids) {
+      return postJson(USAGE_BATCH_PATH, { ids })
+    }
+
+    /** Ask the Harness to open its own native directory chooser. */
+    async function selectDirectory() {
+      return postJson(SELECT_DIRECTORY_PATH, {})
+    }
+
+    /** A cheap corpus fingerprint, for the automatic refresh. */
+    async function fetchRevision() {
+      return getJson(REVISION_PATH)
+    }
+
+    /** Read or write the banned-word file. */
+    async function fetchBannedWords() {
+      return getJson(BANNED_WORDS_PATH)
+    }
+
+    async function saveBannedWords(raw) {
+      return postJson(BANNED_WORDS_PATH, { raw })
     }
 
     /** The activity families reported for one Session, or an empty list. */
@@ -578,6 +1007,42 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dsd-itemLabel', key: 'label', children: t('menu.delete') }),
         ],
       })
+    }
+
+    /** One "⋯" menu row (order 490): export this Session. It sits above the delete row. */
+    function ExportSessionMenuItem(props) {
+      const { sessionId, displayTitle, useMenuOpenState } = props
+      const menuOpenState = typeof useMenuOpenState === 'function' ? useMenuOpenState : null
+      const setMenuOpen = menuOpenState === null ? null : menuOpenState()[1]
+      const onSelect = useCallback(() => {
+        if (setMenuOpen !== null) setMenuOpen(false)
+        openExport({ sessionId, title: displayTitle })
+      }, [sessionId, displayTitle, setMenuOpen])
+      return h('button', {
+        type: 'button',
+        role: 'menuitem',
+        className: 'dsd-item dsd-itemNeutral',
+        onClick: onSelect,
+        children: [
+          h('span', { className: 'dsd-itemIcon', key: 'icon', children: exportIcon() }),
+          h('span', { className: 'dsd-itemLabel', key: 'label', children: t('menu.export') }),
+        ],
+      })
+    }
+
+    /** One 17px download glyph, drawn in the menu icon set's convention. */
+    function exportIcon() {
+      return h(
+        'svg',
+        { viewBox: '0 0 16 16', width: 17, height: 17, fill: 'none', shapeRendering: 'geometricPrecision', 'aria-hidden': true },
+        h('path', {
+          d: 'M8 2.75v7.1M5.1 7.1l2.9 2.9 2.9-2.9M3 13.2h10',
+          stroke: 'currentColor',
+          strokeWidth: 1.2,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        }),
+      )
     }
 
     /** One 17px trash glyph with a centre bar, drawn in the menu icon's colour. */
@@ -700,6 +1165,7 @@ window.__ModuleLoader__.load({
         node.type = 'button'
         node.className = 'dsd-anchor'
         node.setAttribute('data-dsh-plugin', 'better-dsh-session-deletetool')
+        node.setAttribute('data-dsd-action', 'batch')
         node.title = t('icon.batch')
         node.setAttribute('aria-label', t('icon.batch'))
         // The button is a plain DOM node, so the glyph goes in as markup; it is
@@ -709,7 +1175,9 @@ window.__ModuleLoader__.load({
         const onClick = (event) => {
           event.preventDefault()
           event.stopPropagation()
-          setBulkOpen(true)
+          // 0.8.1: one entry. The trash control opens the Session Manager, whose
+          // first tab is the bulk delete it used to open directly.
+          setManageOpen(true)
         }
         node.addEventListener('click', onClick)
 
@@ -759,7 +1227,21 @@ window.__ModuleLoader__.load({
     }
 
     // ---- the confirmation dialog -------------------------------------------
-    const IDLE = { phase: 'idle', info: null, error: null, stop: false, busy: false }
+    const IDLE = {
+      phase: 'idle',
+      info: null,
+      error: null,
+      stop: false,
+      busy: false,
+      /** `trash` (the default) or `permanent`. */
+      mode: 'trash',
+      /** Whether the Host must write a ZIP before deleting. */
+      backup: false,
+      /** The Host's answer once the delete finished, shown until the dialog closes. */
+      done: null,
+      /** The configured Recycle Bin retention, for the mode hint. */
+      retentionDays: 30,
+    }
 
     /** The `shell.overlay` seat: one confirmation while a delete is pending. */
     function DeleteSessionDialog() {
@@ -800,6 +1282,26 @@ window.__ModuleLoader__.load({
           },
         )
       }, [])
+
+      // The retention the Recycle Bin hint quotes comes from the settings, so the
+      // dialog never promises a period the Host is not using.
+      useEffect(() => {
+        if (request === null) return undefined
+        let alive = true
+        fetchSettings().then(
+          (payload) => {
+            if (!alive) return
+            setState((previous) => ({
+              ...previous,
+              retentionDays: payload.settings?.trashRetentionDays ?? previous.retentionDays,
+            }))
+          },
+          () => {},
+        )
+        return () => {
+          alive = false
+        }
+      }, [request])
 
       // Every open re-reads the Host's state: the answer is only true for the
       // moment the dialog opened, and a Session can start working in between.
@@ -883,10 +1385,11 @@ window.__ModuleLoader__.load({
         const mainSelected = picked.has(request.sessionId)
         const descendantIds = items.filter((item) => picked.has(item.id)).map((item) => item.id)
         setState((previous) => ({ ...previous, busy: true, error: null }))
-        const finish = () => {
-          settle()
+        const finish = (payload) => {
+          // The dialog stays open with the outcome: a Recycle Bin delete and a
+          // backup path are both facts the user needs to see before it closes.
           setSelected(null)
-          setState(IDLE)
+          setState((previous) => ({ ...previous, busy: false, phase: 'done', done: payload ?? null }))
         }
         const fail = (reason) => {
           // A Session that started working between the check and the write
@@ -902,7 +1405,7 @@ window.__ModuleLoader__.load({
           }))
         }
         if (mainSelected) {
-          deleteSession(request.sessionId, state.stop, descendantIds).then(finish, fail)
+          deleteSession(request.sessionId, state.stop, descendantIds, state.mode, state.backup).then(finish, fail)
           return
         }
         // Only children are ticked: use the batch route, which deletes exactly
@@ -912,7 +1415,7 @@ window.__ModuleLoader__.load({
           setState((previous) => ({ ...previous, busy: false }))
           return
         }
-        deleteBatch(roots, state.stop).then(finish, fail)
+        deleteBatch(roots, state.stop, true, state.mode, state.backup).then(finish, fail)
       }
 
       const title = request.title === undefined || request.title === '' ? t('dialog.untitled') : request.title
@@ -972,7 +1475,60 @@ window.__ModuleLoader__.load({
               opening: openingFolder === request.sessionId,
               openError: folderError,
             }),
-          h('p', { className: 'dsd-desc', key: 'desc', children: t('dialog.desc', { title }) }),
+          h('p', {
+            className: 'dsd-desc',
+            key: 'desc',
+            children: state.mode === 'trash'
+              ? t('dialog.descTrash', { title })
+              : t('dialog.desc', { title }),
+          }),
+          // The delete mode and the pre-delete backup are two separate choices,
+          // and both sit above the tree so the user reads them before ticking.
+          h('div', { className: 'dsd-modes', key: 'modes' }, [
+            h('span', { className: 'dsd-modesLabel', key: 'label', children: t('dialog.mode') }),
+            h('div', { className: 'dsd-choiceGroup', key: 'trash' }, [
+              h('label', { className: 'dsd-choiceRow' }, [
+                h('input', {
+                  type: 'radio',
+                  name: 'dsd-delete-mode',
+                  className: 'dsd-check',
+                  checked: state.mode === 'trash',
+                  disabled: state.busy || state.phase === 'done',
+                  onChange: () => setState((previous) => ({ ...previous, mode: 'trash' })),
+                }),
+                h('span', { className: 'dsd-choiceText', children: t('dialog.modeTrash') }),
+              ]),
+              h('p', {
+                className: 'dsd-choiceHint',
+                children: t('dialog.modeTrashHint', { days: state.retentionDays }),
+              }),
+            ]),
+            h('div', { className: 'dsd-choiceGroup', key: 'permanent' }, [
+              h('label', { className: 'dsd-choiceRow' }, [
+                h('input', {
+                  type: 'radio',
+                  name: 'dsd-delete-mode',
+                  className: 'dsd-check',
+                  checked: state.mode === 'permanent',
+                  disabled: state.busy || state.phase === 'done',
+                  onChange: () => setState((previous) => ({ ...previous, mode: 'permanent' })),
+                }),
+                h('span', { className: 'dsd-choiceText', children: t('dialog.modePermanent') }),
+              ]),
+              state.mode === 'permanent' ? h('p', { className: 'dsd-choiceHint', children: t('dialog.modePermanentHint') }) : null,
+            ]),
+            h('label', { className: 'dsd-choiceRow dsd-choiceBackup', key: 'backup' }, [
+              h('input', {
+                type: 'checkbox',
+                className: 'dsd-check',
+                checked: state.backup,
+                disabled: state.busy || state.phase === 'done',
+                onChange: () => setState((previous) => ({ ...previous, backup: !previous.backup })),
+              }),
+              h('span', { className: 'dsd-choiceText', children: t('dialog.backup') }),
+              h('span', { className: 'dsd-choiceHint dsd-choiceInline', children: t('dialog.backupHint') }),
+            ]),
+          ]),
           h('p', { className: 'dsd-tip', key: 'tip', children: t('dialog.tip') }),
           activity.length === 0
             ? null
@@ -1039,6 +1595,20 @@ window.__ModuleLoader__.load({
           state.error === null
             ? null
             : h('p', { className: 'dsd-error', key: 'error', children: `${t('dialog.failed')}：${state.error}` }),
+          state.phase === 'done'
+            ? h('div', { className: 'dsd-note dsd-doneNote', key: 'done' }, [
+              h('p', {
+                key: 'line',
+                children: state.done?.mode === 'trash' ? t('dialog.trashDone') : t('dialog.permanentDone'),
+              }),
+              state.done?.backup?.path !== undefined
+                ? h('p', { key: 'backup', children: t('dialog.backupDone', { path: state.done.backup.path }) })
+                : null,
+              Array.isArray(state.done?.warnings) && state.done.warnings.length > 0
+                ? h('ul', { className: 'dsd-list', key: 'warnings' }, state.done.warnings.slice(0, 5).map((line, index) => h('li', { key: index }, String(line))))
+                : null,
+            ])
+            : null,
           h('div', { className: 'dsd-footer', key: 'footer' }, [
             h('button', {
               type: 'button',
@@ -1046,15 +1616,288 @@ window.__ModuleLoader__.load({
               key: 'cancel',
               disabled: state.busy,
               onClick: close,
-              children: t('dialog.cancel'),
+              children: state.phase === 'done' ? t('manage.close') : t('dialog.cancel'),
+            }),
+            state.phase === 'done'
+              ? null
+              : h('button', {
+                type: 'button',
+                className: 'dsd-button dsd-solid dsd-danger',
+                key: 'confirm',
+                disabled: state.busy || checking || picked.size === 0,
+                onClick: confirm,
+                children: confirmLabel,
+              }),
+          ]),
+        ]),
+      ])
+    }
+
+    // ---- export dialog -------------------------------------------------------
+    const EXPORT_IDLE = {
+      phase: 'idle',
+      info: null,
+      error: null,
+      busy: false,
+      done: null,
+      format: 'markdown',
+      redact: true,
+      family: false,
+      includeFiles: false,
+      /** The directory the user picked in this dialog, empty for the default. */
+      targetDirectory: '',
+      /** The configured default, shown when nothing was picked yet. */
+      defaultDirectory: '',
+      /** Whether the pick should also become the saved default. */
+      setDefault: false,
+    }
+
+    /** The `shell.overlay` seat that renders one Session in a chosen format. */
+    function ExportDialog() {
+      const request = useSyncExternalStore(subscribeExport, getExportPending)
+      const [state, setState] = useState(EXPORT_IDLE)
+      const dialog = useRef(null)
+
+      const close = useCallback(() => {
+        setState((previous) => {
+          if (previous.busy) return previous
+          settleExport()
+          return EXPORT_IDLE
+        })
+      }, [])
+
+      useEffect(() => {
+        if (request === null) return undefined
+        let alive = true
+        setState((previous) => ({ ...EXPORT_IDLE, format: previous.format, redact: previous.redact, setDefault: previous.setDefault, phase: 'checking' }))
+        fetchSettings().then(
+          (payload) => {
+            if (!alive) return
+            setState((previous) => ({
+              ...previous,
+              redact: payload.settings?.redaction?.enabled ?? payload.settings?.redactEnabled ?? true,
+              format: payload.settings?.exportFormat ?? previous.format,
+              defaultDirectory: payload.settings?.exportDirectory ?? '',
+            }))
+          },
+          () => {},
+        )
+        inspectSession(request.sessionId, false).then(
+          (info) => {
+            if (alive) setState((previous) => ({ ...previous, phase: 'ready', info }))
+          },
+          (reason) => {
+            if (alive) {
+              setState((previous) => ({
+                ...previous,
+                phase: 'ready',
+                error: reason instanceof Error ? reason.message : String(reason),
+              }))
+            }
+          },
+        )
+        return () => {
+          alive = false
+        }
+      }, [request])
+
+      useEffect(() => {
+        if (request === null) return
+        const node = dialog.current
+        if (node !== null && typeof node.focus === 'function') node.focus()
+      }, [request])
+
+      const directoryOf = () => (state.targetDirectory !== '' ? state.targetDirectory : state.defaultDirectory)
+
+      const pickDirectory = () => {
+        if (state.busy) return
+        selectDirectory().then(
+          (payload) => {
+            if (payload.canceled === true) return
+            setState((previous) => ({ ...previous, targetDirectory: payload.path, error: null }))
+          },
+          (reason) => setState((previous) => ({
+            ...previous,
+            error: reason instanceof Error ? reason.message : String(reason),
+          })),
+        )
+      }
+
+      const run = () => {
+        if (request === null || state.busy) return
+        const targets = [{ sessionId: request.sessionId }]
+        const items = Array.isArray(state.info?.descendants?.items) ? state.info.descendants.items : []
+        if (state.family) {
+          for (const item of items) targets.push({ sessionId: item.id })
+        }
+        setState((previous) => ({ ...previous, busy: true, error: null, done: null }))
+        const chosenDirectory = directoryOf()
+        exportSessions(targets, state.format, state.redact, state.format === 'zip' && state.includeFiles, chosenDirectory).then(
+          (payload) => {
+            setState((previous) => ({ ...previous, busy: false, done: payload }))
+            if (state.setDefault !== true) return
+            saveSettings({
+              exportDirectory: payload.directory ?? chosenDirectory,
+              exportFormat: state.format,
+            }).then(
+              (settings) => setState((previous) => ({
+                ...previous,
+                defaultDirectory: settings.settings?.exportDirectory ?? chosenDirectory,
+                targetDirectory: '',
+                setDefault: false,
+              })),
+              () => {},
+            )
+          },
+          (reason) => setState((previous) => ({
+            ...previous,
+            busy: false,
+            error: reason instanceof Error ? reason.message : String(reason),
+          })),
+        )
+      }
+
+      if (request === null) return null
+      const title = request.title === undefined || request.title === '' ? t('dialog.untitled') : request.title
+      const familyCount = Array.isArray(state.info?.descendants?.items) ? state.info.descendants.items.length : 0
+
+      return h('div', {
+        className: 'dsd-overlay',
+        role: 'presentation',
+        onKeyDownCapture: (event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            close()
+          }
+        },
+      }, [
+        h('div', { className: 'dsd-mask', key: 'mask', 'aria-hidden': true, onClick: close }),
+        h('div', {
+          className: 'dsd-dialog',
+          key: 'dialog',
+          ref: dialog,
+          tabIndex: -1,
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-label': t('export.title'),
+        }, [
+          h('div', { className: 'dsd-head', key: 'head' }, [
+            h('span', { className: 'dsd-headIcon', key: 'icon', 'aria-hidden': true, children: exportIcon() }),
+            h('h2', { className: 'dsd-title', key: 'title', children: t('export.title') }),
+            h('button', {
+              type: 'button',
+              className: 'dsd-close',
+              key: 'close',
+              'aria-label': t('manage.close'),
+              onClick: close,
+              children: '×',
+            }),
+          ]),
+          h('p', { className: 'dsd-desc', key: 'desc', children: `“${title}”` }),
+          h('div', { className: 'dsd-modes', key: 'options' }, [
+            h('label', { className: 'dsd-choiceRow', key: 'format' }, [
+              h('span', { className: 'dsd-choiceText', children: t('export.format') }),
+              h(SelectBox, {
+                value: state.format,
+                disabled: state.busy,
+                ariaLabel: t('export.format'),
+                options: [
+                  { value: 'markdown', label: t('export.md') },
+                  { value: 'html', label: t('export.html') },
+                  { value: 'json', label: t('export.json') },
+                  { value: 'zip', label: t('export.zip') },
+                ],
+                onChange: (next) => setState((previous) => ({ ...previous, format: next, done: null })),
+              }),
+            ]),
+            h('div', { className: 'dsd-choiceRow dsd-choicePathRow', key: 'directory' }, [
+              h('span', { className: 'dsd-choiceText', key: 'label', children: t('export.directory') }),
+              h('span', {
+                className: 'dsd-choicePath',
+                key: 'path',
+                title: directoryOf(),
+                children: directoryOf() === '' ? t('export.defaultDir') : directoryOf(),
+              }),
+              h('button', {
+                type: 'button',
+                className: 'dsd-button dsd-outline dsd-btnSm',
+                key: 'choose',
+                disabled: state.busy,
+                onClick: pickDirectory,
+                children: t('export.choose'),
+              }),
+            ]),
+            h('label', { className: 'dsd-choiceRow', key: 'setDefault' }, [
+              h('input', {
+                type: 'checkbox',
+                className: 'dsd-check',
+                checked: state.setDefault,
+                disabled: state.busy,
+                onChange: () => setState((previous) => ({ ...previous, setDefault: !previous.setDefault })),
+              }),
+              h('span', { className: 'dsd-choiceText', children: t('export.setDefault') }),
+            ]),
+            h('label', { className: 'dsd-choiceRow', key: 'redact' }, [
+              h('input', {
+                type: 'checkbox',
+                className: 'dsd-check',
+                checked: state.redact,
+                disabled: state.busy,
+                onChange: () => setState((previous) => ({ ...previous, redact: !previous.redact })),
+              }),
+              h('span', { className: 'dsd-choiceText', children: t('export.redact') }),
+            ]),
+            h('label', { className: 'dsd-choiceRow', key: 'family' }, [
+              h('input', {
+                type: 'checkbox',
+                className: 'dsd-check',
+                checked: state.family,
+                disabled: state.busy || familyCount === 0,
+                onChange: () => setState((previous) => ({ ...previous, family: !previous.family, format: previous.family ? previous.format : 'zip' })),
+              }),
+              h('span', { className: 'dsd-choiceText', children: `${t('export.family')}（${familyCount}）` }),
+            ]),
+            state.format === 'zip'
+              ? h('label', { className: 'dsd-choiceRow', key: 'files' }, [
+                h('input', {
+                  type: 'checkbox',
+                  className: 'dsd-check',
+                  checked: state.includeFiles,
+                  disabled: state.busy,
+                  onChange: () => setState((previous) => ({ ...previous, includeFiles: !previous.includeFiles })),
+                }),
+                h('span', { className: 'dsd-choiceText', children: t('export.zip') }),
+              ])
+              : null,
+          ]),
+          state.error === null
+            ? null
+            : h('p', { className: 'dsd-error', key: 'error', children: `${t('export.failed')}：${state.error}` }),
+          h('p', { className: 'dsd-tip', key: 'redactHint', children: t('export.redactHint') }),
+          state.done === null
+            ? null
+            : h('div', { className: 'dsd-note dsd-doneNote', key: 'done' }, [
+              ...(Array.isArray(state.done.files) ? state.done.files : []).map((file, index) => h('p', { key: index, children: t('export.done', { path: file.path }) })),
+              state.done.summary === '' || state.done.summary === undefined
+                ? null
+                : h('p', { key: 'findings', children: t('export.findings', { summary: state.done.summary }) }),
+            ]),
+          h('div', { className: 'dsd-footer', key: 'footer' }, [
+            h('button', {
+              type: 'button',
+              className: 'dsd-button dsd-outline',
+              key: 'cancel',
+              disabled: state.busy,
+              onClick: close,
+              children: t('manage.close'),
             }),
             h('button', {
               type: 'button',
-              className: 'dsd-button dsd-solid dsd-danger',
-              key: 'confirm',
-              disabled: state.busy || checking || picked.size === 0,
-              onClick: confirm,
-              children: confirmLabel,
+              className: 'dsd-button dsd-primary',
+              key: 'run',
+              disabled: state.busy || state.phase === 'checking',
+              onClick: run,
+              children: state.busy ? t('export.running') : t('export.run'),
             }),
           ]),
         ]),
@@ -1151,6 +1994,20 @@ window.__ModuleLoader__.load({
       const at = new Date(value)
       const pad = (n) => String(n).padStart(2, '0')
       return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())} ${pad(at.getHours())}:${pad(at.getMinutes())}`
+    }
+
+    /** A byte count for the storage view. */
+    function formatBytesText(value) {
+      const bytes = typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0
+      if (bytes < 1024) return `${Math.round(bytes)} B`
+      const units = ['KB', 'MB', 'GB', 'TB']
+      let size = bytes / 1024
+      let unit = 0
+      while (size >= 1024 && unit < units.length - 1) {
+        size /= 1024
+        unit += 1
+      }
+      return `${size >= 10 ? Math.round(size) : Math.round(size * 10) / 10} ${units[unit]}`
     }
 
     /**
@@ -1533,6 +2390,144 @@ window.__ModuleLoader__.load({
         : h('span', { className: 'dsd-checkMark', 'aria-hidden': true, children: state === 'partial' ? '–' : '✓' }))
     }
 
+
+    /**
+     * The one dropdown the plugin draws.
+     *
+     * A native <select> cannot carry the menu's rounded panel, its hover and
+     * selected states, or the theme's own focus ring, so every choice control
+     * here is a button plus a listbox. The contract is the old select's:
+     * `options` is `{ value, label, disabled? }[]` and `onChange` receives the
+     * chosen value.
+     */
+    function SelectBox(props) {
+      const { value, options = [], onChange, className = '', disabled = false, ariaLabel, title } = props
+      const [open, setOpen] = useState(false)
+      const [active, setActive] = useState(-1)
+      const rootRef = useRef(null)
+      const optionsRef = useRef(options)
+      optionsRef.current = options
+      const chosenIndex = options.findIndex((option) => String(option.value) === String(value))
+      const chosen = chosenIndex >= 0 ? options[chosenIndex] : undefined
+
+      useEffect(() => {
+        if (!open) return undefined
+        const onPointerDown = (event) => {
+          const node = rootRef.current
+          if (node !== null && event.target !== null && typeof node.contains === 'function' && !node.contains(event.target)) {
+            setOpen(false)
+          }
+        }
+        const onKeyDown = (event) => {
+          const list = optionsRef.current
+          if (event.key === 'Escape') {
+            setOpen(false)
+            return
+          }
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault()
+            setActive((previous) => {
+              if (list.length === 0) return -1
+              let current = previous
+              for (let step = 0; step < list.length; step += 1) {
+                current = (current + (event.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length
+                if (list[current]?.disabled !== true) return current
+              }
+              return previous
+            })
+            return
+          }
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            const pick = list[active >= 0 ? active : chosenIndex]
+            if (pick !== undefined && pick.disabled !== true) {
+              onChange(pick.value)
+              setOpen(false)
+            }
+          }
+        }
+        document.addEventListener('pointerdown', onPointerDown, true)
+        document.addEventListener('keydown', onKeyDown, true)
+        return () => {
+          document.removeEventListener('pointerdown', onPointerDown, true)
+          document.removeEventListener('keydown', onKeyDown, true)
+        }
+      }, [open, active, chosenIndex, onChange])
+
+      const openMenu = () => {
+        if (disabled) return
+        setOpen(true)
+        setActive(chosenIndex >= 0 ? chosenIndex : 0)
+      }
+
+      return h('div', {
+        className: 'dsd-selectBox' + (className === '' ? '' : ' ' + className),
+        key: 'selectBox',
+        title,
+        ref: rootRef,
+      }, [
+        h('button', {
+          type: 'button',
+          key: 'trigger',
+          className: 'dsd-selectTrigger',
+          disabled,
+          'aria-haspopup': 'listbox',
+          'aria-expanded': open ? 'true' : 'false',
+          'aria-label': ariaLabel,
+          onClick: () => {
+            if (disabled) return
+            if (open) setOpen(false)
+            else openMenu()
+          },
+          onKeyDown: (event) => {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault()
+              openMenu()
+            }
+          },
+          children: [
+            h('span', {
+              className: 'dsd-selectLabel',
+              key: 'label',
+              children: chosen === undefined ? '' : chosen.label,
+            }),
+            h('span', { className: 'dsd-selectArrow', key: 'arrow', 'aria-hidden': true }),
+          ],
+        }),
+        open
+          ? h('div', {
+            className: 'dsd-selectMenu',
+            key: 'menu',
+            role: 'listbox',
+            'aria-label': ariaLabel,
+          }, options.map((option, index) => {
+            const selected = String(option.value) === String(value)
+            return h('button', {
+              type: 'button',
+              key: String(option.value),
+              role: 'option',
+              'aria-selected': selected ? 'true' : 'false',
+              className: 'dsd-selectOption'
+                + (selected ? ' dsd-selectOptionSelected' : '')
+                + (index === active ? ' dsd-selectOptionActive' : ''),
+              disabled: option.disabled === true,
+              onMouseEnter: () => setActive(index),
+              onClick: () => {
+                if (option.disabled === true) return
+                onChange(option.value)
+                setOpen(false)
+              },
+            }, [
+              h('span', { className: 'dsd-selectOptionLabel', key: 'label', children: option.label }),
+              selected
+                ? h('span', { className: 'dsd-selectCheck', key: 'check', 'aria-hidden': true, children: '✓' })
+                : null,
+            ])
+          }))
+          : null,
+      ])
+    }
+
     /**
      * The family tree both dialogs draw.
      *
@@ -1781,6 +2776,9 @@ window.__ModuleLoader__.load({
       const [workspaceFilter, setWorkspaceFilter] = useState('all')
       const [page, setPage] = useState(0)
       const [stop, setStop] = useState(true)
+      // 0.8.0: a bulk delete defaults to the Recycle Bin, and may carry a backup.
+      const [deleteMode, setDeleteMode] = useState('trash')
+      const [backupFirst, setBackupFirst] = useState(false)
       const [confirmAll, setConfirmAll] = useState(false)
       const [cacheError, setCacheError] = useState(null)
       const [openingCache, setOpeningCache] = useState(false)
@@ -1810,6 +2808,11 @@ window.__ModuleLoader__.load({
 
       // The list is re-read on every open: a batch view is only true for the
       // moment it was read, and the sidebar may have changed in between.
+      //
+      // The rows are asked for twice on purpose. The first request skips every
+      // usage fold, so the dialog opens on the list immediately; only then does
+      // a second request fold the logs and swap the usage in. A page open never
+      // waits on two hundred logs, which is what it used to do.
       useEffect(() => {
         if (!open) return undefined
         let cancelled = false
@@ -1819,10 +2822,22 @@ window.__ModuleLoader__.load({
         setPage(0)
         setConfirmAll(false)
         setCacheError(null)
-        fetchCatalog(usageOn).then(
+        fetchCatalog(false).then(
           (catalog) => {
             if (cancelled) return
             setState({ phase: 'ready', catalog, error: null, busy: false })
+            if (!usageOn) return
+            // The numbers arrive as one follow-up answer and replace the rows in
+            // place; a failure here leaves the list usable without them.
+            fetchCatalog(true).then(
+              (withUsage) => {
+                if (cancelled) return
+                setState((previous) => (previous.catalog === null
+                  ? previous
+                  : { ...previous, catalog: withUsage }))
+              },
+              () => {},
+            )
           },
           (reason) => {
             if (cancelled) return
@@ -2047,7 +3062,7 @@ window.__ModuleLoader__.load({
       const runDelete = (roots) => {
         if (busy || roots.length === 0) return
         setState((previous) => ({ ...previous, busy: true, error: null }))
-        deleteBatch(roots, stop).then(
+        deleteBatch(roots, stop, true, deleteMode, backupFirst).then(
           (payload) => {
             const failed = Array.isArray(payload?.failed) ? payload.failed : []
             if (failed.length === 0) {
@@ -2246,59 +3261,8 @@ window.__ModuleLoader__.load({
             }),
           ]),
 
-          // The corpus card: one fold per Session, summed once.
-          summary === null
-            ? null
-            : summaryCollapsed
-              ? h('button', {
-                type: 'button',
-                className: 'dsd-summaryCollapsed',
-                key: 'corpus',
-                onClick: () => { setSummaryCollapsed(false); writeSummaryCollapsed(false) },
-              }, [
-                h('span', { className: 'dsd-summaryChevron', key: 'chevron', 'aria-hidden': true, children: '▸' }),
-                h('span', { key: 'label', children: t('batch.expandSummary') }),
-              ])
-              : h('section', { className: 'dsd-card dsd-cardSummary', key: 'corpus' }, [
-                h('div', { className: 'dsd-summaryHead', key: 'head' }, [
-                  h('span', { className: 'dsd-summaryTitle', key: 'title', children: t('batch.summaryTitle') }),
-                  h('button', {
-                    type: 'button',
-                    className: 'dsd-summaryCollapse',
-                    key: 'collapse',
-                    onClick: () => { setSummaryCollapsed(true); writeSummaryCollapsed(true) },
-                  }, [
-                    h('span', { key: 'label', children: t('batch.collapseSummary') }),
-                    h('span', { className: 'dsd-summaryChevron', key: 'chevron', 'aria-hidden': true, children: '▾' }),
-                  ]),
-                ]),
-                h('div', { className: 'dsd-metrics', key: 'metrics' }, [
-                  h(Metric, {
-                    key: 'count',
-                    glyph: treeGlyph('session', 12),
-                    label: t('batch.totalSessions'),
-                    value: String(summary.sessions ?? 0),
-                  }),
-                  h(Metric, {
-                    key: 'tokens',
-                    glyph: tokensGlyph(12),
-                    tone: 'dsd-toneBlue',
-                    label: t('dialog.totalTokens'),
-                    value: summary.usageDisabled === true ? t('usage.off') : `${formatTokens(summary.tokens ?? 0)} ${t('dialog.tokensUnit')}`,
-                  }),
-                  h(Metric, {
-                    key: 'hit',
-                    glyph: cacheGlyph(12),
-                    tone: 'dsd-toneGreen',
-                    label: t('dialog.hitRate'),
-                    value: summary.usageDisabled === true ? t('usage.off') : formatPercent(summary.hitRate ?? 0),
-                  }),
-                ]),
-                summary.usageDisabled === true
-                  ? h('p', { className: 'dsd-noteHint', key: 'usageOff', children: t('usage.offHint') })
-                  : h(UsageBar, { key: 'bar', usage: cacheUsage }),
-                summary.usageDisabled === true ? null : h(UsageLegend, { key: 'legend', usage: cacheUsage }),
-              ]),
+          // 0.8.1: the bulk pane no longer shows a corpus token total. The
+          // "Usage & size" tab owns those numbers, and the list keeps the room.
 
           h('p', { className: 'dsd-tip', key: 'tip', children: t('batch.tip') }),
           summary !== null && (summary.stale ?? 0) > 0
@@ -2316,45 +3280,40 @@ window.__ModuleLoader__.load({
               'aria-label': t('batch.search'),
               onChange: (event) => { setQuery(event.target.value); setPage(0) },
             }),
-            h('select', {
-              className: 'dsd-select',
+            h(SelectBox, {
               key: 'sort',
               value: sort,
-              'aria-label': t('batch.sort'),
-              onChange: (event) => { setSort(event.target.value); setPage(0) },
-            }, [
-              h('option', { key: 'recent', value: 'recent', children: t('batch.sortRecent') }),
-              h('option', { key: 'tokens', value: 'tokens', children: t('batch.sortTokens') }),
-              h('option', { key: 'hit', value: 'hit', children: t('batch.sortHit') }),
-            ]),
-            h('select', {
-              className: 'dsd-select',
+              ariaLabel: t('batch.sort'),
+              options: [
+                { value: 'recent', label: t('batch.sortRecent') },
+                { value: 'tokens', label: t('batch.sortTokens') },
+                { value: 'hit', label: t('batch.sortHit') },
+              ],
+              onChange: (next) => { setSort(next); setPage(0) },
+            }),
+            h(SelectBox, {
               key: 'kind',
               value: kindFilter,
-              'aria-label': t('batch.filterKind'),
-              onChange: (event) => { setKindFilter(event.target.value); setPage(0) },
-            }, [
-              h('option', { key: 'all', value: 'all', children: t('batch.filterAllKinds') }),
-              h('option', { key: 'archived', value: 'archived', children: t('batch.kindArchived') }),
-              h('option', { key: 'unarchived', value: 'unarchived', children: t('batch.kindUnarchived') }),
-              h('option', { key: 'root', value: 'root', children: t('batch.kindRoot') }),
-              h('option', { key: 'derived', value: 'derived', children: t('batch.kindDerived') }),
-              h('option', { key: 'subagent', value: 'subagent', children: t('batch.kindSubagent') }),
-            ]),
-            h('select', {
-              className: 'dsd-select',
+              ariaLabel: t('batch.filterKind'),
+              options: [
+                { value: 'all', label: t('batch.filterAllKinds') },
+                { value: 'archived', label: t('batch.kindArchived') },
+                { value: 'unarchived', label: t('batch.kindUnarchived') },
+                { value: 'root', label: t('batch.kindRoot') },
+                { value: 'derived', label: t('batch.kindDerived') },
+              ],
+              onChange: (next) => { setKindFilter(next); setPage(0) },
+            }),
+            h(SelectBox, {
               key: 'ws',
               value: workspaceFilter,
-              'aria-label': t('batch.filterWorkspace'),
-              onChange: (event) => { setWorkspaceFilter(event.target.value); setPage(0) },
-            }, [
-              h('option', { key: 'all', value: 'all', children: t('batch.filterAllWorkspaces') }),
-              ...workspaceChoices.map((choice) => h('option', {
-                key: choice.key,
-                value: choice.key,
-                children: choice.title,
-              })),
-            ]),
+              ariaLabel: t('batch.filterWorkspace'),
+              options: [
+                { value: 'all', label: t('batch.filterAllWorkspaces') },
+                ...workspaceChoices.map((choice) => ({ value: choice.key, label: choice.title })),
+              ],
+              onChange: (next) => { setWorkspaceFilter(next); setPage(0) },
+            }),
             h('label', { className: 'dsd-bulkMaster', key: 'master' }, [
               h('input', {
                 type: 'checkbox',
@@ -2433,6 +3392,31 @@ window.__ModuleLoader__.load({
                 ],
               }),
               h(UsageSwitch, { key: 'usage', compact: true }),
+              h('label', { className: 'dsd-row dsd-bulkStop', key: 'mode' }, [
+                h('span', { className: 'dsd-rowText', key: 'label', children: t('dialog.mode') }),
+                h(SelectBox, {
+                  key: 'select',
+                  className: 'dsd-selectSm',
+                  value: deleteMode,
+                  disabled: busy,
+                  options: [
+                    { value: 'trash', label: t('batch.modeTrash') },
+                    { value: 'permanent', label: t('batch.modePermanent') },
+                  ],
+                  onChange: (next) => setDeleteMode(next === 'permanent' ? 'permanent' : 'trash'),
+                }),
+              ]),
+              h('label', { className: 'dsd-row dsd-bulkStop', key: 'backup' }, [
+                h('input', {
+                  type: 'checkbox',
+                  key: 'box',
+                  className: 'dsd-check',
+                  checked: backupFirst,
+                  disabled: busy,
+                  onChange: () => setBackupFirst((previous) => !previous),
+                }),
+                h('span', { className: 'dsd-rowText', key: 'text', children: t('batch.backup') }),
+              ]),
               h('label', { className: 'dsd-row dsd-stopRow dsd-bulkStop', key: 'stop' }, [
                 h('input', {
                   type: 'checkbox',
@@ -2495,11 +3479,1172 @@ window.__ModuleLoader__.load({
       ])
     }
 
+    // ---- the bulk workspace inside the Session Manager ----------------------
+    /**
+     * The merged bulk-delete workspace.
+     *
+     * One pane instead of two: the project directories are collapsible groups,
+     * each group holds its real family tree, and the search / sort / kind filter
+     * / refresh controls sit above both. The selection, tree building, paging
+     * and deletion all reuse the logic the bulk dialog already had; the only new
+     * data path is the session index, which this pane reads instead of asking
+     * the Host to fold every log on open.
+     *
+     * Refresh policy: the index is read from disk. A missing index, or one older
+     * than two hours (or from another day), triggers an automatic refresh once,
+     * with the button reading 「刷新中」 and disabled so two tasks cannot write
+     * the file at once. A fresh index is drawn immediately.
+     */
+    function BulkWorkspace() {
+      const [state, setState] = useState({ phase: 'loading', index: null, error: null, busy: false, refreshing: false })
+      const [selected, setSelected] = useState(null)
+      const [expanded, setExpanded] = useState({})
+      const [expandedWorkspaces, setExpandedWorkspaces] = useState({})
+      const [query, setQuery] = useState('')
+      const [sort, setSort] = useState('recent')
+      const [kindFilter, setKindFilter] = useState('all')
+      const [workspaceFilter, setWorkspaceFilter] = useState('all')
+      const [stop, setStop] = useState(true)
+      const [deleteMode, setDeleteMode] = useState('trash')
+      const [backupFirst, setBackupFirst] = useState(false)
+      const [confirmAll, setConfirmAll] = useState(false)
+      const [cacheError, setCacheError] = useState(null)
+      const [openingCache, setOpeningCache] = useState(false)
+      const { single, double } = useDeferredToggle()
+      const picked = selected ?? new Set()
+      const pickedRef = useRef(picked)
+      pickedRef.current = picked
+
+      /** Whether the stored index needs a refresh: missing, from another day, or older than two hours. */
+      const needsRefresh = (index) => {
+        if (index === null || typeof index !== 'object') return true
+        const at = index.lastRefreshAt ?? index.generatedAt ?? 0
+        if (at <= 0) return true
+        const now = Date.now()
+        const sameDay = new Date(at).toDateString() === new Date(now).toDateString()
+        if (!sameDay) return true
+        return now - at > 2 * 60 * 60 * 1000
+      }
+
+      /** Load the index file, refreshing once when it is stale or missing. */
+      const loadIndex = useCallback((autoRefresh) => {
+        setState((previous) => ({ ...previous, error: null }))
+        getJson(INDEX_PATH).then(
+          (payload) => {
+            if (payload.index !== null && payload.index !== undefined) {
+              setState({ phase: 'ready', index: payload.index, error: null, busy: false, refreshing: false })
+              if (autoRefresh === true && needsRefresh(payload.index)) refreshNow()
+              return
+            }
+            // Missing or corrupt: the first use must build the index.
+            if (autoRefresh === true) refreshNow()
+            else setState({ phase: 'ready', index: null, error: null, busy: false, refreshing: false })
+          },
+          (reason) => setState((previous) => ({
+            ...previous,
+            phase: 'ready',
+            error: reason instanceof Error ? reason.message : String(reason),
+          })),
+        )
+      }, [])
+
+      /** One refresh press: builds the whole index; the button reads 刷新中 and is disabled meanwhile. */
+      const refreshNow = useCallback(() => {
+        setState((previous) => (previous.refreshing ? previous : { ...previous, refreshing: true, error: null }))
+        postJson(INDEX_REFRESH_PATH, {}).then(
+          (payload) => {
+            setState({ phase: 'ready', index: payload.index, error: null, busy: false, refreshing: false })
+          },
+          (reason) => setState((previous) => ({
+            ...previous,
+            refreshing: false,
+            error: reason instanceof Error ? reason.message : String(reason),
+          })),
+        )
+      }, [])
+
+      // The pane loads once per mount; a stale index refreshes automatically.
+      useEffect(() => {
+        loadIndex(true)
+      }, [loadIndex])
+
+      // The index rows, shaped the way the bulk logic already reads them.
+      const catalog = React.useMemo(() => {
+        const index = state.index
+        if (index === null || typeof index !== 'object') return null
+        const byWorkspace = new Map()
+        for (const group of index.workspaces ?? []) {
+          byWorkspace.set(String(group.id ?? ''), {
+            key: String(group.id ?? `ws-${byWorkspace.size}`),
+            workspaceId: String(group.id ?? ''),
+            title: group.name ?? '',
+            path: group.path ?? '',
+            sessions: [],
+          })
+        }
+        const sessions = index.sessions ?? {}
+        const entries = Object.values(sessions)
+        for (const session of entries) {
+          const group = byWorkspace.get(String(session.workspaceId ?? ''))
+          if (group === undefined) continue
+          group.sessions.push({
+            id: session.id,
+            workspaceId: String(group.workspaceId ?? ''),
+            title: session.name ?? session.id,
+            kind: session.type === 'main' ? 'root' : session.type,
+            parentId: session.parentId ?? null,
+            archived: session.archived === true,
+            createdAt: session.createdAt ?? 0,
+            updatedAt: session.updatedAt ?? session.createdAt ?? 0,
+            open: session.status === 'open',
+            running: session.status === 'running',
+            usage: {
+              totalTokens: session.tokenUsage?.total ?? 0,
+              hitRate: session.tokenUsage?.hitRate ?? 0,
+              disabled: false,
+              lastActivityAt: session.updatedAt ?? session.createdAt ?? 0,
+            },
+            directory: {
+              path: session.directory ?? null,
+              available: typeof session.directory === 'string' && session.directory !== '',
+            },
+            diskBytes: session.diskBytes ?? 0,
+            stale: false,
+            deleted: false,
+          })
+        }
+        for (const group of byWorkspace.values()) {
+          group.sessions.sort((left, right) => (right.updatedAt ?? 0) - (left.updatedAt ?? 0) || left.id.localeCompare(right.id))
+        }
+        const workspaces = [...byWorkspace.values()]
+        return {
+          workspaces,
+          summary: {
+            sessions: entries.length,
+            stale: 0,
+            usageDisabled: false,
+            tokens: entries.reduce((sum, session) => sum + (session.tokenUsage?.total ?? 0), 0),
+            hitRate: 0,
+          },
+          generatedAt: index.generatedAt ?? 0,
+          lastRefreshAt: index.lastRefreshAt ?? 0,
+          measuredCount: index.measuredCount ?? 0,
+          totalDiskBytes: index.totalDiskBytes ?? 0,
+        }
+      }, [state.index])
+
+      const flatRows = React.useMemo(() => {
+        const out = []
+        for (const group of catalog?.workspaces ?? []) {
+          for (const entry of group.sessions ?? []) {
+            out.push({ ...entry, workspaceKey: group.key, workspaceId: group.workspaceId ?? null, workspaceTitle: group.title ?? '' })
+          }
+        }
+        return out
+      }, [catalog])
+
+      const forest = React.useMemo(() => {
+        const byId = new Map(flatRows.map((entry) => [entry.id, { id: entry.id, entry, children: [] }]))
+        const roots = []
+        for (const node of byId.values()) {
+          const parentId = node.entry.parentId
+          const parent = typeof parentId === 'string' && parentId !== node.entry.id ? byId.get(parentId) : undefined
+          if (parent === undefined) roots.push(node)
+          else parent.children.push(node)
+        }
+        const reached = new Set()
+        const mark = (node) => {
+          if (reached.has(node.entry.id)) return
+          reached.add(node.entry.id)
+          for (const child of node.children) mark(child)
+        }
+        for (const root of roots) mark(root)
+        for (const node of byId.values()) {
+          if (reached.has(node.entry.id)) continue
+          roots.push(node)
+          mark(node)
+        }
+        return { byId, roots }
+      }, [flatRows])
+
+      /** Every descendant node of one node, depth first. */
+      const descendantsOf = (node) => {
+        const out = []
+        const walk = (current) => {
+          for (const child of current.children) {
+            out.push(child)
+            walk(child)
+          }
+        }
+        walk(node)
+        return out
+      }
+
+      const needle = query.trim().toLowerCase()
+      const kindOk = (entry) => {
+        if (kindFilter === 'all') return true
+        if (kindFilter === 'archived') return entry.archived === true
+        if (kindFilter === 'unarchived') return entry.archived !== true
+        return entry.kind === kindFilter
+      }
+      const workspaceOk = (entry) => workspaceFilter === 'all' || String(entry.workspaceId ?? '') === workspaceFilter
+      const textOk = (entry) => needle === '' || String(entry.title ?? '').toLowerCase().includes(needle)
+      const selfOk = (entry) => kindOk(entry) && workspaceOk(entry) && textOk(entry)
+
+      const matchMemo = new Map()
+      const hasMatch = (node) => {
+        const id = node.entry.id
+        if (matchMemo.has(id)) return matchMemo.get(id)
+        let matched = selfOk(node.entry)
+        if (!matched) for (const child of node.children) if (hasMatch(child)) { matched = true; break }
+        matchMemo.set(id, matched)
+        return matched
+      }
+
+      const compare = (left, right) => {
+        const a = left.entry
+        const b = right.entry
+        if (sort === 'tokens') return (b.usage?.totalTokens ?? 0) - (a.usage?.totalTokens ?? 0)
+        if (sort === 'hit') return (b.usage?.hitRate ?? 0) - (a.usage?.hitRate ?? 0)
+        return (b.updatedAt ?? 0) - (a.updatedAt ?? 0)
+      }
+
+      // A group is kept when it, or any session inside it, matches.
+      const groupHasMatch = (group) => {
+        if (needle === '' && kindFilter === 'all' && workspaceFilter === 'all') return true
+        return (group.sessions ?? []).some((entry) => kindOk(entry) && workspaceOk(entry) && textOk(entry))
+      }
+
+      const matchedGroups = (catalog?.workspaces ?? []).filter(groupHasMatch)
+      const groupRoots = new Map()
+      for (const group of matchedGroups) {
+        const roots = forest.roots.filter((root) => String(root.entry.workspaceId ?? '') === String(group.workspaceId ?? '') || root.entry.workspaceKey === group.key)
+        groupRoots.set(group.key, roots.filter(hasMatch).sort(compare))
+      }
+
+      const setMany = (ids, on) => {
+        setSelected((previous) => {
+          const next = new Set(previous ?? new Set())
+          for (const id of ids) {
+            if (on) next.add(id)
+            else next.delete(id)
+          }
+          return next
+        })
+      }
+
+      const selectOnly = (id, ids) => {
+        setSelected((previous) => {
+          const next = new Set(previous ?? new Set())
+          for (const x of ids) next.delete(x)
+          next.add(id)
+          return next
+        })
+      }
+
+      const toggleNode = (node) => {
+        if (node.entry.stale === true || node.entry.deleted === true) return
+        const ids = [node.entry.id, ...descendantsOf(node).map((child) => child.entry.id)]
+        const state = singleStateOf(node, pickedRef.current)
+        if (node.children.length > 0) {
+          if (state === 'all') setMany(ids, false)
+          else setMany(ids, true)
+        } else {
+          setMany([node.entry.id], state === 'none')
+        }
+      }
+
+      const toggleOnly = (node) => {
+        if (node.entry.stale === true || node.entry.deleted === true) return
+        const id = node.entry.id
+        setMany([id], !pickedRef.current.has(id))
+      }
+
+      const toggleExpand = (id, nextOpen) => {
+        setExpanded((previous) => ({ ...previous, [id]: nextOpen }))
+      }
+
+      const toggleWorkspace = (key, nextOpen) => {
+        setExpandedWorkspaces((previous) => ({ ...previous, [key]: nextOpen }))
+        if (nextOpen) {
+          // Opening a group reveals its roots; a search that matched inside it
+          // already auto-expanded the ancestors, so this only opens on demand.
+        }
+      }
+
+      /** The batch body: each ticked root carries the descendants also ticked. */
+      const buildRoots = () => {
+        const roots = []
+        const collect = (node, underChosen) => {
+          const on = picked.has(node.entry.id) && node.entry.stale !== true
+          if (on && !underChosen) {
+            roots.push({
+              sessionId: node.entry.id,
+              descendants: descendantsOf(node).map((child) => child.entry.id).filter((id) => picked.has(id)),
+            })
+          }
+          for (const child of node.children) collect(child, underChosen || on)
+        }
+        for (const root of forest.roots) collect(root, false)
+        return roots
+      }
+
+      const runDelete = (roots) => {
+        if (state.busy || roots.length === 0) return
+        setState((previous) => ({ ...previous, busy: true, error: null }))
+        deleteBatch(roots, stop, true, deleteMode, backupFirst).then(
+          (payload) => {
+            const failed = Array.isArray(payload?.failed) ? payload.failed : []
+            if (failed.length === 0) {
+              setSelected(null)
+              setState((previous) => ({ ...previous, busy: false, error: null }))
+              // Refresh the index so the deleted families leave the tree.
+              refreshNow()
+              return
+            }
+            const failedIds = new Set(failed.map((entry) => entry.sessionId))
+            setSelected(() => new Set(flatRows.filter((entry) => failedIds.has(entry.id)).map((entry) => entry.id)))
+            setState((previous) => ({
+              ...previous,
+              busy: false,
+              error: `${t('batch.deletePartial', { n: failed.length })} ${failed.map((entry) => entry.message).join(' / ')}`,
+            }))
+          },
+          (reason) => {
+            setState((previous) => ({
+              ...previous,
+              busy: false,
+              error: reason instanceof Error ? reason.message : String(reason),
+            }))
+          },
+        )
+      }
+
+      const openCache = () => {
+        setOpeningCache(true)
+        setCacheError(null)
+        openCacheDirectory().then(
+          () => setOpeningCache(false),
+          (reason) => {
+            setOpeningCache(false)
+            setCacheError(reason instanceof Error ? reason.message : String(reason))
+          },
+        )
+      }
+
+      const workspaceChoices = [...new Map(flatRows.map((entry) => [String(entry.workspaceId ?? 'none'), entry])).entries()]
+        .map(([key, entry]) => ({ key, title: entry.workspaceTitle === '' ? t('batch.ungrouped') : entry.workspaceTitle }))
+
+      /** One compact session row: caret, box, glyph, name, status, tokens, disk, folder. */
+      const row = ({ node, depth }) => {
+        const entry = node.entry
+        const id = entry.id
+        const isOpen = expanded[id] !== undefined ? expanded[id] : depth <= 1
+        const hasChildren = node.children.length > 0
+        const glyphName = entry.kind === 'subagent' ? 'subagent' : entry.kind === 'derived' ? 'chat' : 'session'
+        const badges = [
+          ...(entry.running === true ? [t('dialog.itemRunning')] : []),
+          ...(entry.open === true ? [t('dialog.itemOpen')] : []),
+          ...(entry.archived === true ? [t('batch.archivedTag')] : []),
+        ]
+        const own = entry.usage?.totalTokens ?? 0
+        const familyTokens = subtreeIds(node).reduce((sum, childId) => {
+          const child = forest.byId.get(childId)
+          return sum + (child?.entry?.usage?.totalTokens ?? 0)
+        }, 0)
+        const hasBranch = hasChildren || node.children.length > 0
+
+        return h('div', {
+          className: 'dsd-bulkNode',
+          key: id,
+          style: { paddingInlineStart: `${depth * 16}px` },
+        }, [
+          h('div', { className: 'dsd-bulkNodeRow', key: 'row' }, [
+            hasChildren
+              ? h('button', {
+                type: 'button',
+                key: 'caret',
+                className: 'dsd-caret dsd-caretSm',
+                'aria-expanded': !isOpen,
+                onClick: (event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  toggleExpand(id, !isOpen)
+                },
+                children: isOpen ? '▾' : '▸',
+              })
+              : h('span', { className: 'dsd-caret dsd-caretLeaf dsd-caretSm', key: 'caret', 'aria-hidden': true }),
+            h(SelectionBox, {
+              key: 'box',
+              state: singleStateOf(node, picked),
+              disabled: state.busy,
+              // A single click takes the whole family under this row, the way
+              // the 0.7.5 bulk list did; a double click takes only this row.
+              // The deferred wrappers keep the two apart so a double click
+              // never flashes through two single toggles first.
+              onClick: () => single(id, () => toggleNode(node)),
+              onDoubleClick: () => double(id, () => toggleOnly(node)),
+            }),
+            h('span', { className: 'dsd-rowIcon', key: 'glyph', children: treeGlyph(glyphName, 13) }),
+            h('span', {
+              className: 'dsd-bulkNodeTitle',
+              key: 'name',
+              title: entry.title ?? id,
+              children: entry.title === undefined || entry.title === '' ? t('batch.untitled') : entry.title,
+            }),
+            badges.length === 0
+              ? null
+              : h('span', { className: 'dsd-badge', key: 'badge', children: badges.join(' · ') }),
+            h('span', {
+              className: 'dsd-bulkNodeTokens',
+              key: 'tokens',
+              title: t('dialog.totalTokens'),
+              children: hasBranch && familyTokens !== own
+                ? `${formatTokens(own)}/${formatTokens(familyTokens)}`
+                : formatTokens(own),
+            }),
+            h('span', {
+              className: 'dsd-bulkNodeBytes',
+              key: 'bytes',
+              children: entry.diskBytes > 0 ? formatBytesText(entry.diskBytes) : '',
+            }),
+            entry.directory?.available === true
+              ? h('button', {
+                type: 'button',
+                key: 'folder',
+                className: 'dsd-folder dsd-folderSm',
+                title: t('dialog.openDirectory'),
+                onClick: (event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  openSessionDirectory(id).catch(() => {})
+                },
+                children: folderGlyph(12),
+              })
+              : null,
+          ]),
+          isOpen && hasChildren
+            ? h('div', { className: 'dsd-bulkChildren', key: 'children' }, [...node.children].sort(compare).map((child) => row({ node: child, depth: depth + 1 })))
+            : null,
+        ])
+      }
+
+      /** One collapsible project group: caret, box, name, count, then its roots. */
+      const groupRow = (group) => {
+        const roots = groupRoots.get(group.key) ?? []
+        const ids = roots.flatMap((root) => subtreeIds(root))
+        const groupSelected = ids.filter((id) => picked.has(id))
+        const groupState = ids.length > 0 && groupSelected.length === ids.length
+          ? 'all'
+          : groupSelected.length > 0 ? 'partial' : 'none'
+        const isOpen = expandedWorkspaces[group.key] !== undefined
+          ? expandedWorkspaces[group.key]
+          : true
+        const children = isOpen ? roots.map((root) => row({ node: root, depth: 1 })) : null
+
+        return h('div', { className: 'dsd-wsGroup', key: group.key }, [
+          h('div', { className: 'dsd-wsGroupHead', key: 'head' }, [
+            h('button', {
+              type: 'button',
+              key: 'caret',
+              className: 'dsd-caret',
+              'aria-expanded': isOpen,
+              onClick: (event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                toggleWorkspace(group.key, !isOpen)
+              },
+              children: isOpen ? '▾' : '▸',
+            }),
+            h(SelectionBox, {
+              key: 'box',
+              state: groupState,
+              disabled: state.busy,
+              onClick: () => {
+                if (groupState === 'all') setMany(ids, false)
+                else setMany(ids, true)
+              },
+            }),
+            h('span', { className: 'dsd-wsIcon', key: 'glyph', children: folderGlyph(12) }),
+            h('span', {
+              className: 'dsd-wsTitle',
+              key: 'name',
+              title: group.path,
+              children: group.title === '' ? t('batch.ungrouped') : group.title,
+            }),
+            h('span', {
+              className: 'dsd-wsCount',
+              key: 'count',
+              children: t('batch.workspaceCount', { n: ids.length }),
+            }),
+          ]),
+          isOpen && children !== null
+            ? h('div', { className: 'dsd-wsBody', key: 'body' }, children)
+            : null,
+        ])
+      }
+
+      const selectableIds = flatRows
+        .filter((entry) => entry.stale !== true && entry.deleted !== true)
+        .map((entry) => entry.id)
+      const chosenCount = selectableIds.filter((id) => picked.has(id)).length
+      const allVisibleChosen = selectableIds.length > 0 && chosenCount === selectableIds.length
+
+      return h('div', { className: 'dsd-bulkWorkspace', key: 'bulk' }, [
+        // Toolbar: search, sort, kind, workspace, refresh. These act on the
+        // groups and trees below.
+        h('div', { className: 'dsd-bulkTools dsd-bulkToolsTop', key: 'tools' }, [
+          h('input', {
+            type: 'search',
+            className: 'dsd-input',
+            key: 'search',
+            value: query,
+            placeholder: t('batch.search'),
+            'aria-label': t('batch.search'),
+            onChange: (event) => setQuery(event.target.value),
+          }),
+          h(SelectBox, {
+            key: 'sort',
+            value: sort,
+            ariaLabel: t('batch.sort'),
+            options: [
+              { value: 'recent', label: t('batch.sortRecent') },
+              { value: 'tokens', label: t('batch.sortTokens') },
+              { value: 'hit', label: t('batch.sortHit') },
+            ],
+            onChange: (next) => setSort(next),
+          }),
+          h(SelectBox, {
+            key: 'kind',
+            value: kindFilter,
+            ariaLabel: t('batch.filterKind'),
+            options: [
+              { value: 'all', label: t('batch.filterAllKinds') },
+              { value: 'archived', label: t('batch.kindArchived') },
+              { value: 'unarchived', label: t('batch.kindUnarchived') },
+              { value: 'root', label: t('batch.kindRoot') },
+              { value: 'derived', label: t('batch.kindDerived') },
+            ],
+            onChange: (next) => setKindFilter(next),
+          }),
+          h(SelectBox, {
+            key: 'ws',
+            value: workspaceFilter,
+            ariaLabel: t('batch.filterWorkspace'),
+            options: [
+              { value: 'all', label: t('batch.filterAllWorkspaces') },
+              ...workspaceChoices.map((choice) => ({ value: choice.key, label: choice.title })),
+            ],
+            onChange: (next) => setWorkspaceFilter(next),
+          }),
+          h('button', {
+            type: 'button',
+            key: 'refresh',
+            className: 'dsd-button dsd-outline dsd-btnSm',
+            disabled: state.refreshing,
+            onClick: () => refreshNow(),
+            children: state.refreshing ? t('batch.refreshing') : t('manage.refresh'),
+          }),
+          h('label', { className: 'dsd-bulkMaster', key: 'master' }, [
+            h(SelectionBox, {
+              key: 'box',
+              state: allVisibleChosen ? 'all' : chosenCount > 0 ? 'partial' : 'none',
+              disabled: state.busy || selectableIds.length === 0,
+              onClick: () => {
+                if (allVisibleChosen) setMany(selectableIds, false)
+                else setMany(selectableIds, true)
+              },
+            }),
+            h('span', { key: 'label', children: t('batch.partial', { m: chosenCount, n: selectableIds.length }) }),
+          ]),
+        ]),
+
+        // The index status line: age and the "refresh before bulk delete" hint.
+        catalog !== null
+          ? h('p', {
+            className: 'dsd-tip',
+            key: 'indexNote',
+            children: t('batch.indexNote', {
+              time: formatMoment(catalog.lastRefreshAt),
+              sessions: catalog.summary.sessions,
+              groups: matchedGroups.length,
+            }),
+          })
+          : state.phase === 'loading'
+            ? h('p', { className: 'dsd-empty', key: 'loading', children: t('manage.loading') })
+            : h('p', { className: 'dsd-empty', key: 'missing', children: t('batch.indexMissing') }),
+
+          state.error === null
+            ? null
+            : h('p', { className: 'dsd-error', key: 'error', children: state.error }),
+
+        // The collapsible project groups with their trees.
+        matchedGroups.length === 0
+          ? h('p', { className: 'dsd-empty', key: 'empty', children: t('batch.empty') })
+          : h('div', { className: 'dsd-wsList', key: 'groups' }, matchedGroups.map(groupRow)),
+
+        // The fixed bottom action bar.
+        h('div', { className: 'dsd-bulkFooter dsd-bulkFooterFix', key: 'footer' }, [
+          h('div', { className: 'dsd-bulkLeft', key: 'left' }, [
+            h('span', {
+              className: 'dsd-manageMeta',
+              key: 'count',
+              children: t('batch.partial', { m: chosenCount, n: selectableIds.length }),
+            }),
+            h('button', {
+              type: 'button',
+              className: 'dsd-button dsd-outline dsd-btnSm',
+              key: 'openCache',
+              disabled: state.busy || openingCache,
+              onClick: openCache,
+              children: [
+                h('span', { className: 'dsd-ghostIcon', key: 'icon', children: folderGlyph(13) }),
+                t('batch.openCache'),
+              ],
+            }),
+            h('label', { className: 'dsd-row dsd-bulkStop', key: 'mode' }, [
+              h('span', { className: 'dsd-rowText', key: 'label', children: t('dialog.mode') }),
+              h(SelectBox, {
+                key: 'select',
+                className: 'dsd-selectSm',
+                value: deleteMode,
+                disabled: state.busy,
+                options: [
+                  { value: 'trash', label: t('batch.modeTrash') },
+                  { value: 'permanent', label: t('batch.modePermanent') },
+                ],
+                onChange: (next) => setDeleteMode(next === 'permanent' ? 'permanent' : 'trash'),
+              }),
+            ]),
+            h('label', { className: 'dsd-row dsd-bulkStop', key: 'backup' }, [
+              h('input', {
+                type: 'checkbox',
+                key: 'box',
+                className: 'dsd-check',
+                checked: backupFirst,
+                disabled: state.busy,
+                onChange: () => setBackupFirst((previous) => !previous),
+              }),
+              h('span', { className: 'dsd-rowText', key: 'text', children: t('batch.backup') }),
+            ]),
+            h('label', { className: 'dsd-row dsd-stopRow dsd-bulkStop', key: 'stop' }, [
+              h('input', {
+                type: 'checkbox',
+                key: 'box',
+                className: 'dsd-check',
+                checked: stop,
+                disabled: state.busy,
+                onChange: () => setStop((previous) => !previous),
+              }),
+              h('span', { className: 'dsd-rowText', key: 'text', children: t('batch.stoppingNote') }),
+            ]),
+          ]),
+          h('div', { className: 'dsd-bulkRight', key: 'right' }, [
+            h('button', {
+              type: 'button',
+              className: 'dsd-button dsd-outline',
+              key: 'cancel',
+              disabled: state.busy,
+              onClick: () => setSelected(null),
+              children: t('batch.cancel'),
+            }),
+            h('button', {
+              type: 'button',
+              className: 'dsd-button dsd-solid dsd-danger',
+              key: 'confirm',
+              disabled: state.busy || chosenCount === 0,
+              onClick: () => runDelete(buildRoots()),
+              children: state.busy
+                ? t('batch.deleting')
+                : chosenCount === 0
+                  ? t('batch.confirmNone')
+                  : stop
+                    ? t('batch.confirmStop', { n: chosenCount })
+                    : t('batch.confirm', { n: chosenCount }),
+            }),
+            h('button', {
+              type: 'button',
+              className: `dsd-button ${confirmAll ? 'dsd-solid dsd-danger' : 'dsd-outline dsd-dangerText'}`,
+              key: 'all',
+              disabled: state.busy || selectableIds.length === 0,
+              onClick: () => {
+                if (!confirmAll) {
+                  setConfirmAll(true)
+                  return
+                }
+                const roots = forest.roots.map((root) => ({
+                  sessionId: root.entry.id,
+                  descendants: descendantsOf(root).map((child) => child.entry.id),
+                }))
+                runDelete(roots)
+              },
+              children: confirmAll
+                ? t('batch.confirmAll', { n: selectableIds.length })
+                : t('batch.deleteAll'),
+            }),
+          ]),
+        ]),
+        cacheError === null ? null : h('p', { className: 'dsd-error', key: 'cacheError', children: cacheError }),
+      ])
+    }
+
+
+    // ---- the usage-and-occupancy pane ---------------------------------------
+    /**
+     * The usage pane: the bulk pane's family tree, read-only, under the corpus
+     * card the 0.7.5 bulk dialog used. The card keeps its three original metrics
+     * and adds disk usage as a fourth; every row shows own/family tokens and the
+     * bytes its Session directory holds.
+     */
+    function UsageWorkspace(props) {
+      const [state, setState] = useState({ phase: 'loading', index: null, error: null, refreshing: false })
+      const [expanded, setExpanded] = useState({})
+      const [collapsedGroups, setCollapsedGroups] = useState({})
+      const [query, setQuery] = useState('')
+      const [sort, setSort] = useState('bytes')
+      const sizes = props.sizes ?? {}
+      const scanning = props.scanning ?? null
+      const busy = props.busy === true
+
+      /** Whether the stored index needs a refresh: missing, from another day, or older than two hours. */
+      const needsRefresh = (index) => {
+        if (index === null || typeof index !== 'object') return true
+        const at = index.lastRefreshAt ?? index.generatedAt ?? 0
+        if (at <= 0) return true
+        const now = Date.now()
+        if (new Date(at).toDateString() !== new Date(now).toDateString()) return true
+        return now - at > 2 * 60 * 60 * 1000
+      }
+
+      const refreshNow = useCallback(() => {
+        setState((previous) => (previous.refreshing ? previous : { ...previous, refreshing: true, error: null }))
+        postJson(INDEX_REFRESH_PATH, {}).then(
+          (payload) => setState({ phase: 'ready', index: payload.index, error: null, refreshing: false }),
+          (reason) => setState((previous) => ({
+            ...previous,
+            refreshing: false,
+            error: reason instanceof Error ? reason.message : String(reason),
+          })),
+        )
+      }, [])
+
+      const loadIndex = useCallback((autoRefresh) => {
+        setState((previous) => ({ ...previous, error: null }))
+        getJson(INDEX_PATH).then(
+          (payload) => {
+            if (payload.index !== null && payload.index !== undefined) {
+              setState({ phase: 'ready', index: payload.index, error: null, refreshing: false })
+              if (autoRefresh === true && needsRefresh(payload.index)) refreshNow()
+              return
+            }
+            if (autoRefresh === true) refreshNow()
+            else setState({ phase: 'ready', index: null, error: null, refreshing: false })
+          },
+          (reason) => setState((previous) => ({
+            ...previous,
+            phase: 'ready',
+            error: reason instanceof Error ? reason.message : String(reason),
+          })),
+        )
+      }, [])
+
+      useEffect(() => {
+        loadIndex(true)
+      }, [loadIndex])
+
+      // The index rows and one global forest. A subagent's own workspaceId is
+      // often absent from the Workspace registry, so grouping *before* building
+      // the tree would cut it away from the conversation that spawned it. The
+      // forest is built first and each group takes the roots it owns, exactly
+      // the way the bulk pane does.
+      const built = React.useMemo(() => {
+        const index = state.index
+        if (index === null || typeof index !== 'object') return { groups: [], forest: null }
+        const sessions = index.sessions ?? {}
+        const byWorkspace = new Map()
+        for (const workspace of index.workspaces ?? []) {
+          const id = String(workspace?.id ?? '')
+          if (id === '') continue
+          byWorkspace.set(id, { key: id, title: String(workspace?.name ?? ''), path: String(workspace?.path ?? ''), rows: [] })
+        }
+        const flat = []
+        for (const session of Object.values(sessions)) {
+          if (session === null || typeof session !== 'object' || typeof session.id !== 'string') continue
+          const key = String(session.workspaceId ?? '')
+          let group = byWorkspace.get(key)
+          if (group === undefined) {
+            group = { key: key === '' ? 'ungrouped' : key, title: t('batch.ungrouped'), path: '', rows: [] }
+            byWorkspace.set(group.key, group)
+          }
+          const usage = session.tokenUsage ?? {}
+          const entry = {
+            id: session.id,
+            workspaceId: key,
+            workspaceKey: group.key,
+            title: session.name ?? session.id,
+            kind: session.type === 'main' ? 'root' : (session.type ?? 'root'),
+            parentId: typeof session.parentId === 'string' ? session.parentId : null,
+            archived: session.archived === true,
+            open: session.status === 'open',
+            running: session.status === 'running',
+            updatedAt: Number.isFinite(session.updatedAt) ? session.updatedAt : 0,
+            tokens: Number.isFinite(usage.total) ? usage.total : 0,
+            cacheHit: Number.isFinite(usage.cacheHit) ? usage.cacheHit : 0,
+            cacheMiss: Number.isFinite(usage.input) ? usage.input : 0,
+            cacheWrite: Number.isFinite(usage.cacheWrite) ? usage.cacheWrite : 0,
+            output: Number.isFinite(usage.output) ? usage.output : 0,
+            diskBytes: Number.isFinite(session.diskBytes) ? session.diskBytes : 0,
+            diskComplete: session.diskState !== 'partial',
+            directory: typeof session.directory === 'string' && session.directory !== '' ? session.directory : null,
+          }
+          group.rows.push(entry)
+          flat.push(entry)
+        }
+        const forest = { roots: buildForest(flat, null) }
+        const groups = []
+        for (const group of byWorkspace.values()) {
+          if (group.rows.length === 0) continue
+          const roots = forest.roots.filter((root) => String(root.entry.workspaceKey ?? '') === String(group.key ?? ''))
+          groups.push({ ...group, roots, forest })
+        }
+        return { groups, forest }
+      }, [state.index])
+
+      const groups = built.groups
+
+      const totals = React.useMemo(() => {
+        let tokens = 0
+        let cacheHit = 0
+        let cacheMiss = 0
+        let cacheWrite = 0
+        let output = 0
+        let disk = 0
+        let measured = 0
+        let sessions = 0
+        for (const group of groups) {
+          for (const entry of group.rows) {
+            sessions += 1
+            tokens += entry.tokens
+            cacheHit += entry.cacheHit
+            cacheMiss += entry.cacheMiss
+            cacheWrite += entry.cacheWrite
+            output += entry.output
+            const row = sizes[entry.id]
+            if (Number.isFinite(row?.bytes)) {
+              disk += row.bytes
+              measured += 1
+            } else {
+              disk += entry.diskBytes
+              if (entry.diskComplete) measured += 1
+            }
+          }
+        }
+        const denominator = cacheHit + cacheMiss + cacheWrite
+        return {
+          tokens, cacheHit, cacheMiss, cacheWrite, output, disk, measured, sessions,
+          hitRate: denominator > 0 ? cacheHit / denominator : 0,
+        }
+      }, [groups, sizes])
+
+      const summaryUsage = {
+        cacheReadInputTokens: totals.cacheHit,
+        cacheMissInputTokens: totals.cacheMiss,
+        cacheWriteTokens: totals.cacheWrite,
+        outputTokens: totals.output,
+        totalTokens: totals.tokens,
+      }
+
+      const entryById = React.useMemo(() => {
+        const map = new Map()
+        for (const group of groups) for (const entry of group.rows) map.set(entry.id, entry)
+        return map
+      }, [groups])
+
+      const needle = query.trim().toLowerCase()
+      const textOk = (entry) => needle === '' || String(entry.title ?? '').toLowerCase().includes(needle)
+      const matchMemo = new Map()
+      const hasMatch = (node) => {
+        const id = node.entry.id
+        if (matchMemo.has(id)) return matchMemo.get(id)
+        let matched = textOk(node.entry)
+        if (!matched) for (const child of node.children) if (hasMatch(child)) { matched = true; break }
+        matchMemo.set(id, matched)
+        return matched
+      }
+
+      const diskOf = (entry) => {
+        const row = sizes[entry.id]
+        return Number.isFinite(row?.bytes) ? row.bytes : entry.diskBytes
+      }
+
+      const subtreeTokens = (node) => {
+        let sum = node.entry.tokens
+        for (const child of node.children) sum += subtreeTokens(child)
+        return sum
+      }
+
+      const compare = (left, right) => {
+        const a = left.entry
+        const b = right.entry
+        if (sort === 'tokens') return b.tokens - a.tokens || b.updatedAt - a.updatedAt
+        if (sort === 'recent') return b.updatedAt - a.updatedAt
+        return diskOf(b) - diskOf(a) || b.updatedAt - a.updatedAt
+      }
+
+      const visibleGroups = groups
+        .map((group) => ({ ...group, roots: group.roots.filter(hasMatch).sort(compare) }))
+        .filter((group) => group.roots.length > 0)
+
+      const renderRow = (node, depth) => {
+        const entry = node.entry
+        const id = entry.id
+        const isOpen = expanded[id] !== undefined ? expanded[id] : depth <= 1
+        const children = [...node.children].filter(hasMatch).sort(compare)
+        const own = entry.tokens
+        const family = subtreeTokens(node)
+        const bytes = diskOf(entry)
+        const measured = Number.isFinite(sizes[id]?.bytes) || entry.diskComplete
+        const glyph = entry.kind === 'subagent' ? 'subagent' : entry.kind === 'derived' ? 'chat' : 'session'
+        const badges = [
+          entry.kind === 'subagent' ? t('batch.kindSubagent') : '',
+          entry.kind === 'derived' ? t('batch.kindDerived') : '',
+          entry.archived === true ? t('batch.archivedTag') : '',
+          entry.running === true ? t('dialog.itemRunning') : '',
+        ].filter((part) => part !== '')
+        return h('div', {
+          className: 'dsd-bulkNode',
+          key: id,
+          style: { paddingInlineStart: (depth * 16) + 'px' },
+        }, [
+          h('div', { className: 'dsd-bulkNodeRow', key: 'row' }, [
+            children.length > 0
+              ? h('button', {
+                type: 'button',
+                key: 'caret',
+                className: 'dsd-caret dsd-caretSm',
+                'aria-expanded': isOpen,
+                onClick: (event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setExpanded((previous) => ({ ...previous, [id]: !isOpen }))
+                },
+                children: isOpen ? '▾' : '▸',
+              })
+              : h('span', { className: 'dsd-caret dsd-caretLeaf dsd-caretSm', key: 'caret', 'aria-hidden': true }),
+            h('span', { className: 'dsd-rowIcon', key: 'glyph', children: treeGlyph(glyph, 13) }),
+            h('span', {
+              className: 'dsd-bulkNodeTitle',
+              key: 'name',
+              title: entry.title ?? id,
+              children: entry.title === undefined || entry.title === '' ? t('batch.untitled') : entry.title,
+            }),
+            badges.length === 0
+              ? null
+              : h('span', { className: 'dsd-badge', key: 'badge', children: badges.join(' · ') }),
+            h('span', {
+              className: 'dsd-bulkNodeTokens',
+              key: 'tokens',
+              title: family !== own
+                ? t('dialog.selfTotal') + '：' + formatTokens(own) + '\n' + t('dialog.familyTotal') + '：' + formatTokens(family)
+                : t('dialog.selfTotal') + '：' + formatTokens(own),
+              children: family !== own ? formatTokens(own) + '/' + formatTokens(family) : formatTokens(own),
+            }),
+            h('span', {
+              className: 'dsd-bulkNodeBytes',
+              key: 'bytes',
+              children: measured ? formatBytesText(bytes) : t('storage.unscanned'),
+            }),
+          ]),
+          isOpen && children.length > 0
+            ? h('div', { className: 'dsd-bulkChildren', key: 'children' }, children.map((child) => renderRow(child, depth + 1)))
+            : null,
+        ])
+      }
+
+      const renderGroup = (group) => {
+        const isCollapsed = collapsedGroups[group.key] === true
+        const ids = group.roots.flatMap((root) => subtreeIds(root))
+        let tokens = 0
+        let bytes = 0
+        let measured = 0
+        for (const id of ids) {
+          const entry = entryById.get(id)
+          if (entry === undefined) continue
+          tokens += entry.tokens
+          bytes += diskOf(entry)
+          if (Number.isFinite(sizes[id]?.bytes) || entry.diskComplete) measured += 1
+        }
+        return h('div', { className: 'dsd-wsGroup', key: group.key }, [
+          h('div', { className: 'dsd-wsGroupHead', key: 'head' }, [
+            h('button', {
+              type: 'button',
+              key: 'caret',
+              className: 'dsd-caret',
+              'aria-expanded': !isCollapsed,
+              onClick: (event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                setCollapsedGroups((previous) => ({ ...previous, [group.key]: !isCollapsed }))
+              },
+              children: isCollapsed ? '▸' : '▾',
+            }),
+            h('span', { className: 'dsd-wsIcon', key: 'glyph', children: folderGlyph(12) }),
+            h('span', {
+              className: 'dsd-wsTitle',
+              key: 'name',
+              title: group.path,
+              children: group.title === '' ? t('batch.ungrouped') : group.title,
+            }),
+            h('span', { className: 'dsd-wsCount', key: 'count', children: t('batch.workspaceCount', { n: ids.length }) }),
+            h('span', { className: 'dsd-bulkNodeTokens', key: 'tokens', children: formatTokens(tokens) }),
+            h('span', { className: 'dsd-bulkNodeBytes', key: 'bytes', children: measured > 0 ? formatBytesText(bytes) : t('storage.unscanned') }),
+          ]),
+          isCollapsed
+            ? null
+            : h('div', { className: 'dsd-wsBody', key: 'body' }, group.roots.map((root) => renderRow(root, 1))),
+        ])
+      }
+
+      const measurement = scanning === null
+        ? null
+        : h('span', { key: 'progress', className: 'dsd-manageMeta', children: t('storage.scanning', { done: scanning.done, total: scanning.total }) })
+
+      return h('div', { className: 'dsd-usageWorkspace', key: 'usage' }, [
+        h('p', { className: 'dsd-desc', key: 'desc', children: t('usage.desc') }),
+        h('section', { className: 'dsd-card dsd-cardSummary', key: 'summary' }, [
+          h('div', { className: 'dsd-summaryHead', key: 'head' }, [
+            h('span', { className: 'dsd-summaryTitle', key: 'title', children: t('usage.summaryTitle') }),
+            h('span', {
+              className: 'dsd-summaryTitle',
+              key: 'measured',
+              children: t('usage.diskMeasured', { m: totals.measured, n: totals.sessions }),
+            }),
+          ]),
+          h('div', { className: 'dsd-metrics', key: 'metrics' }, [
+            h(Metric, {
+              key: 'sessions',
+              glyph: treeGlyph('session', 12),
+              label: t('storage.session'),
+              value: String(totals.sessions),
+            }),
+            h(Metric, {
+              key: 'tokens',
+              glyph: tokensGlyph(12),
+              tone: 'dsd-toneBlue',
+              label: t('usage.tokensTotal'),
+              value: formatTokens(totals.tokens) + ' ' + t('dialog.tokensUnit'),
+            }),
+            h(Metric, {
+              key: 'hit',
+              glyph: cacheGlyph(12),
+              tone: 'dsd-toneGreen',
+              label: t('dialog.hitRate'),
+              value: formatPercent(totals.hitRate),
+            }),
+            h(Metric, {
+              key: 'disk',
+              glyph: folderGlyph(12),
+              label: t('usage.diskTotal'),
+              value: formatBytesText(totals.disk),
+            }),
+          ]),
+          h(UsageBar, { key: 'bar', usage: summaryUsage }),
+          h(UsageLegend, { key: 'legend', usage: summaryUsage }),
+        ]),
+        h('div', { className: 'dsd-manageStats', key: 'stats' }, [
+          h('span', { key: 'trash', className: 'dsd-manageStat', children: t('storage.trash') + ' ' + formatBytesText(storageBytes(props.storage, 'trash')) }),
+          h('span', { key: 'backups', className: 'dsd-manageStat', children: t('storage.backups') + ' ' + formatBytesText(storageBytes(props.storage, 'backups')) }),
+          h('span', { key: 'exports', className: 'dsd-manageStat', children: t('storage.exports') + ' ' + formatBytesText(storageBytes(props.storage, 'exports')) }),
+        ]),
+        h('div', { className: 'dsd-manageTools', key: 'tools' }, [
+          h('input', {
+            type: 'search',
+            className: 'dsd-input',
+            key: 'search',
+            value: query,
+            placeholder: t('batch.search'),
+            'aria-label': t('batch.search'),
+            onChange: (event) => setQuery(event.target.value),
+          }),
+          h(SelectBox, {
+            key: 'sort',
+            value: sort,
+            ariaLabel: t('batch.sort'),
+            options: [
+              { value: 'bytes', label: t('usage.sortBytes') },
+              { value: 'tokens', label: t('batch.sortTokens') },
+              { value: 'recent', label: t('batch.sortRecent') },
+            ],
+            onChange: (next) => setSort(next),
+          }),
+          h('button', {
+            type: 'button',
+            className: 'dsd-button dsd-outline dsd-btnSm',
+            key: 'refresh',
+            disabled: state.refreshing || busy,
+            onClick: () => {
+              refreshNow()
+              if (typeof props.onRefresh === 'function') props.onRefresh()
+            },
+            children: state.refreshing ? t('batch.refreshing') : t('manage.refresh'),
+          }),
+          scanning === null
+            ? h('button', {
+              type: 'button',
+              className: 'dsd-button dsd-primary dsd-btnSm',
+              key: 'scan',
+              disabled: busy || state.refreshing,
+              onClick: () => { if (typeof props.onScan === 'function') props.onScan() },
+              children: t('storage.scan'),
+            })
+            : h('button', {
+              type: 'button',
+              className: 'dsd-button dsd-outline dsd-btnSm',
+              key: 'cancel',
+              onClick: () => { if (typeof props.onCancelScan === 'function') props.onCancelScan() },
+              children: t('storage.cancel'),
+            }),
+          measurement,
+        ]),
+        state.error === null
+          ? null
+          : h('p', { className: 'dsd-error', key: 'error', children: state.error }),
+        state.index !== null
+          ? h('p', {
+            className: 'dsd-tip',
+            key: 'indexNote',
+            children: t('batch.indexNote', {
+              time: formatMoment(state.index.lastRefreshAt),
+              sessions: totals.sessions,
+              groups: groups.length,
+            }),
+          })
+          : state.phase === 'loading'
+            ? h('p', { className: 'dsd-empty', key: 'loading', children: t('manage.loading') })
+            : h('p', { className: 'dsd-empty', key: 'missing', children: t('batch.indexMissing') }),
+        state.index !== null && visibleGroups.length === 0
+          ? h('p', { className: 'dsd-empty', key: 'empty', children: t('batch.empty') })
+          : visibleGroups.length > 0
+            ? h('div', { className: 'dsd-usageGroups', key: 'groups' }, visibleGroups.map(renderGroup))
+            : null,
+      ])
+    }
+
+    /** One of the plugin's own store sizes, or zero while the overview is loading. */
+    function storageBytes(storage, key) {
+      const value = storage?.stores?.[key]?.bytes
+      return Number.isFinite(value) ? value : 0
+    }
+
     /** The plugin's own styles: host tokens only, so light and dark both read. */
     const CSS = `
 .dsd-item{display:flex;align-items:center;gap:6px;width:100%;min-height:34px;padding:6px 8px;border:none;border-radius:var(--dsw-radius-md,8px);background:transparent;cursor:pointer;font:inherit;font-size:13px;line-height:20px;text-align:left;color:var(--dsw-alias-state-error-primary,#e5484d)}
 .dsd-item:hover{background:var(--dsw-alias-interactive-bg-hover-danger,rgba(229,72,77,.12))}
 .dsd-item:focus-visible{background:var(--dsw-alias-interactive-bg-hover-danger,rgba(229,72,77,.12));outline:none}
+/* The export row reads as a normal menu item, not as a destructive one. */
+.dsd-itemNeutral{color:var(--dsw-alias-label-primary,#e6e6e6)}
+.dsd-itemNeutral:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}
+.dsd-itemNeutral:focus-visible{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}
 .dsd-itemIcon{display:inline-flex;flex:none;width:14px;height:14px;align-items:center;justify-content:center}
 .dsd-itemLabel{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dsd-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;pointer-events:auto}
@@ -2702,7 +4847,50 @@ window.__ModuleLoader__.load({
 .dsd-bulkTools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .dsd-input{flex:1 1 180px;min-width:150px;height:30px;padding:0 10px;box-sizing:border-box;border-radius:9px;border:.5px solid var(--dsw-alias-border-l2,rgba(127,127,127,.32));background:var(--dsw-alias-bg-layer-1,#f7f8fa);color:var(--dsw-alias-label-primary,#e6e6e6);font:inherit;font-size:12.5px}
 .dsd-input:focus{outline:none;border-color:var(--dsw-alias-state-business-primary,#4a8cff)}
-.dsd-select{height:30px;padding:0 6px;border-radius:9px;border:.5px solid var(--dsw-alias-border-l2,rgba(127,127,127,.32));background:var(--dsw-alias-bg-layer-1,#f7f8fa);color:var(--dsw-alias-label-primary,#e6e6e6);font:inherit;font-size:12.5px}
+/* ===== unified select / dropdown ===== */
+.dsd-dialog{
+  --dsd-select-radius:10px;
+  --dsd-select-menu-radius:13px;
+  --dsd-select-height:36px;
+  --dsd-select-height-sm:30px;
+  --dsd-select-bg:var(--dsw-alias-bg-layer-1,#1f2125);
+  --dsd-select-bg-hover:var(--dsw-alias-bg-layer-2,#26282c);
+  --dsd-select-border:var(--dsw-alias-border-l2,rgba(127,127,127,.3));
+  --dsd-select-border-hover:var(--dsw-alias-border-l3,rgba(127,127,127,.5));
+  --dsd-select-text:var(--dsw-alias-label-primary,#e6e6e6);
+  --dsd-select-muted:var(--dsw-alias-label-secondary,#a8adb7);
+  --dsd-select-menu-bg:var(--dsw-alias-bg-layer-2,#26282c);
+  --dsd-select-menu-shadow:0 14px 34px rgba(0,0,0,.42);
+  --dsd-select-option-hover:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14));
+  --dsd-select-option-selected:rgba(74,140,255,.16);
+  --dsd-select-accent:var(--dsw-alias-state-business-primary,#4a8cff);
+  --dsd-select-focus:var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4a8cff));
+  --dsd-select-gap:8px;
+}
+.dsd-selectBox{position:relative;display:inline-flex;flex:0 1 auto;min-width:112px;max-width:100%;vertical-align:middle}
+.dsd-selectTrigger{display:flex;align-items:center;justify-content:space-between;gap:var(--dsd-select-gap);width:100%;box-sizing:border-box;height:var(--dsd-select-height);padding:0 11px 0 12px;border:1px solid var(--dsd-select-border);border-radius:var(--dsd-select-radius);background:var(--dsd-select-bg);color:var(--dsd-select-text);font:inherit;font-size:12.5px;line-height:1;text-align:left;cursor:pointer;transition:border-color .15s ease,background .15s ease,box-shadow .15s ease,transform .08s ease}
+.dsd-selectTrigger:hover:not(:disabled){border-color:var(--dsd-select-border-hover);background:var(--dsd-select-bg-hover)}
+.dsd-selectTrigger:focus-visible{outline:none;border-color:var(--dsd-select-focus);box-shadow:0 0 0 2px rgba(74,140,255,.26)}
+.dsd-selectTrigger:active:not(:disabled){transform:translateY(.5px)}
+.dsd-selectTrigger:disabled{opacity:.5;cursor:not-allowed}
+.dsd-selectLabel{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsd-selectArrow{flex:none;width:7px;height:7px;margin-top:-3px;border-right:1.6px solid var(--dsd-select-muted);border-bottom:1.6px solid var(--dsd-select-muted);transform:rotate(45deg);transition:transform .16s ease,margin .16s ease}
+.dsd-selectTrigger[aria-expanded="true"] .dsd-selectArrow{transform:rotate(225deg);margin-top:3px}
+.dsd-selectMenu{position:absolute;top:calc(100% + 5px);left:0;z-index:90;display:flex;flex-direction:column;gap:2px;box-sizing:border-box;min-width:100%;max-width:min(320px,78vw);max-height:260px;overflow-y:auto;padding:5px;border:1px solid var(--dsd-select-border);border-radius:var(--dsd-select-menu-radius);background:var(--dsd-select-menu-bg);box-shadow:var(--dsd-select-menu-shadow);animation:dsd-select-in .12s ease-out}
+@keyframes dsd-select-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.dsd-selectOption{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;box-sizing:border-box;padding:6px 9px;border:none;border-radius:8px;background:transparent;color:var(--dsd-select-text);font:inherit;font-size:12.5px;line-height:18px;text-align:left;cursor:pointer;transition:background .12s ease,color .12s ease}
+.dsd-selectOption:hover:not(:disabled),.dsd-selectOptionActive:not(:disabled){background:var(--dsd-select-option-hover)}
+.dsd-selectOptionSelected{background:var(--dsd-select-option-selected);color:var(--dsd-select-accent)}
+.dsd-selectOptionSelected:hover:not(:disabled){background:var(--dsd-select-option-selected)}
+.dsd-selectOptionSelected .dsd-selectOptionLabel{font-weight:600}
+.dsd-selectOption:focus-visible{outline:1.5px solid var(--dsd-select-focus);outline-offset:-2px}
+.dsd-selectOption:active:not(:disabled){background:var(--dsd-select-option-hover)}
+.dsd-selectOption:disabled{opacity:.42;cursor:not-allowed}
+.dsd-selectOptionLabel{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsd-selectCheck{flex:none;width:14px;text-align:center;color:var(--dsd-select-accent);font-size:12px;line-height:1}
+.dsd-selectBox.dsd-selectSm{min-width:88px}
+.dsd-selectBox.dsd-selectSm .dsd-selectTrigger{height:var(--dsd-select-height-sm);padding:0 8px 0 10px;font-size:12px}
+.dsd-selectBox.dsd-selectSm .dsd-selectMenu{max-height:220px}
 .dsd-bulkMaster{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dsw-alias-label-secondary,#a8adb7)}
 .dsd-bulkList{flex:1;min-height:120px;display:flex;flex-direction:column;gap:1px;overflow:auto;padding:6px;border-radius:12px;border:.5px solid var(--dsw-alias-border-l1,rgba(127,127,127,.18));background:var(--dsw-alias-bg-layer-1,#f7f8fa)}
 .dsd-bulkRow{display:flex;align-items:center;gap:8px;min-height:30px;padding:2px 8px;border-radius:8px}
@@ -2740,7 +4928,969 @@ window.__ModuleLoader__.load({
 .dsd-bulkChildren{display:flex;flex-direction:column;gap:2px;margin-inline-start:13px;padding-inline-start:19px;border-inline-start:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.35))}
 .dsd-bulkRow{position:relative}
 .dsd-bulkChildren > .dsd-branch > .dsd-bulkRow::before{content:'';position:absolute;left:-19px;top:50%;width:19px;height:1px;background:var(--dsw-alias-border-l2,rgba(127,127,127,.35))}
+/* ===== 0.8.0: delete mode, export, and the Session Manager ===== */
+.dsd-modes{display:flex;flex-direction:column;gap:5px;padding:9px 11px;border-radius:11px;border:.5px solid var(--dsw-alias-border-l1,rgba(127,127,127,.18));background:var(--dsw-alias-bg-layer-1,#f7f8fa)}
+.dsd-modesLabel{font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8b909a)}
+.dsd-choiceGroup{display:flex;flex-direction:column;gap:1px}
+.dsd-choiceRow{display:flex;align-items:center;gap:7px;font-size:12.5px;line-height:19px;color:var(--dsw-alias-label-primary,#e6e6e6);user-select:none}
+.dsd-choiceText{white-space:nowrap}
+.dsd-choiceHint{font-size:11.5px;line-height:17px;color:var(--dsw-alias-label-tertiary,#8b909a);margin:0 0 2px 20px}
+.dsd-choiceInline{margin:0;flex:1;white-space:normal}
+.dsd-choiceBackup{margin-top:4px;padding-top:6px;border-top:.5px solid var(--dsw-alias-border-l1,rgba(127,127,127,.18))}
+
+.dsd-doneNote{font-size:12px;line-height:18px;color:var(--dsw-alias-state-success-primary,#30a46c);margin:0}
+.dsd-primary{border:none;background:var(--dsw-alias-state-business-primary,#4a8cff);color:#fff}
+.dsd-primary:hover:not(:disabled){filter:brightness(1.06)}
+.dsd-dialogManage{width:min(820px,100%);height:min(88vh,900px)}
+.dsd-tabs{display:flex;gap:4px;padding:2px;border-radius:10px;background:var(--dsw-alias-bg-layer-2,#1b1d21)}
+.dsd-tab{flex:1;height:28px;border:none;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,#a8adb7);font:inherit;font-size:12.5px;cursor:pointer}
+.dsd-tab:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}
+.dsd-tabActive{background:var(--dsw-alias-bg-layer-1,#f7f8fa);color:var(--dsw-alias-label-primary,#e6e6e6);font-weight:600}
+.dsd-manageScroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding-right:2px}
+/* The batch pane owns its own scroll region, so the outer box must not scroll too. */
+.dsd-manageScrollBulk{overflow:hidden}
+.dsd-manageBody{display:flex;flex-direction:column;gap:10px}
+.dsd-manageTools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dsd-manageStats{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--dsw-alias-label-secondary,#a8adb7)}
+.dsd-manageStat{white-space:nowrap}
+.dsd-manageList{display:flex;flex-direction:column;gap:6px}
+.dsd-manageSubtitle{margin:0;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary,#a8adb7)}
+.dsd-manageRow{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;border:.5px solid var(--dsw-alias-border-l1,rgba(127,127,127,.18));background:var(--dsw-alias-bg-layer-1,#f7f8fa)}
+.dsd-manageCheckRow{cursor:pointer}
+.dsd-manageRowMain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dsd-manageTitle{font-size:12.5px;color:var(--dsw-alias-label-primary,#e6e6e6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsd-manageMeta{font-size:11px;color:var(--dsw-alias-label-tertiary,#8b909a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsd-manageRowActions{display:flex;gap:5px;flex:none}
+.dsd-form{display:flex;flex-direction:column;gap:9px}
+.dsd-formRow{display:flex;align-items:center;gap:8px}
+.dsd-formLabel{flex:none;width:132px;font-size:12.5px;color:var(--dsw-alias-label-secondary,#a8adb7)}
+.dsd-formCheck{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.dsd-inputSm{flex:0 0 90px;height:28px}
+.dsd-formActions{display:flex;gap:6px;padding-top:4px}
+.dsd-empty{margin:0;padding:18px 12px;text-align:center;font-size:12.5px;color:var(--dsw-alias-label-tertiary,#8b909a)}
+.dsd-choicePathRow{flex-wrap:nowrap;gap:8px}
+.dsd-choicePath{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8b909a);direction:rtl;text-align:left;unicode-bidi:plaintext}
+.dsd-formRule{padding:6px 9px;border-radius:9px;border:.5px solid var(--dsw-alias-border-l1,rgba(127,127,127,.18));background:var(--dsw-alias-bg-layer-1,#f7f8fa)}
+.dsd-formRuleDesc{margin:2px 0 0 20px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary,#8b909a)}
+.dsd-textarea{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:9px;border:.5px solid var(--dsw-alias-border-l2,rgba(127,127,127,.32));background:var(--dsw-alias-bg-layer-1,#f7f8fa);color:var(--dsw-alias-label-primary,#e6e6e6);font:inherit;font-size:11.5px;line-height:17px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.dsd-textarea:focus{outline:none;border-color:var(--dsw-alias-state-business-primary,#4a8cff)}
+.dsd-pathLine{word-break:break-all;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.dsd-usageRow{gap:10px}
+.dsd-usageWorkspace{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;height:100%;overflow:hidden}
+.dsd-usageGroups{display:flex;flex-direction:column;gap:4px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;scrollbar-color:var(--dsw-alias-border-l2,rgba(127,127,127,.4)) transparent}
+.dsd-usageFigures{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.dsd-usageTokens{font-size:11.5px;color:var(--dsw-alias-label-secondary,#a8adb7);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dsd-usageBytes{font-size:11px;color:var(--dsw-alias-label-tertiary,#8b909a);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* ===== 0.8.2: the merged bulk workspace ===== */
+.dsd-bulkWorkspace{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1;height:100%;overflow:hidden}
+.dsd-bulkToolsTop{flex-wrap:wrap;gap:6px;padding:2px 0 6px;border-bottom:.5px solid var(--dsw-alias-border-l1,rgba(127,127,127,.18))}
+.dsd-bulkWorkspace > *{flex:none}
+.dsd-bulkWorkspace > .dsd-wsList{flex:1 1 auto}
+.dsd-usageWorkspace > *{flex:none}
+.dsd-usageWorkspace > .dsd-usageGroups{flex:1 1 auto}
+.dsd-wsList{display:flex;flex-direction:column;gap:4px;min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;scrollbar-color:var(--dsw-alias-border-l2,rgba(127,127,127,.4)) transparent}
+.dsd-wsList::-webkit-scrollbar,.dsd-usageGroups::-webkit-scrollbar{width:8px}
+.dsd-wsList::-webkit-scrollbar-thumb,.dsd-usageGroups::-webkit-scrollbar-thumb{background:var(--dsw-alias-border-l2,rgba(127,127,127,.35));border-radius:999px}
+.dsd-wsList::-webkit-scrollbar-track,.dsd-usageGroups::-webkit-scrollbar-track{background:transparent}
+/* A group is never a shrinking flex item: the list scrolls, the rows keep their height. */
+.dsd-wsGroup{border-radius:8px;border:.5px solid var(--dsw-alias-border-l1,rgba(127,127,127,.14));overflow:hidden;flex:0 0 auto}
+.dsd-wsGroupHead{display:flex;align-items:center;gap:5px;min-height:36px;padding:0 8px;background:var(--dsw-alias-bg-layer-2,#1b1d21);cursor:pointer}
+.dsd-wsGroupHead:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.1))}
+.dsd-wsIcon{flex:none;display:inline-flex;align-items:center;color:var(--dsw-alias-label-secondary,#a8adb7)}
+.dsd-wsTitle{flex:1;min-width:0;font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-primary,#e6e6e6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsd-wsCount{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary,#8b909a);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dsd-wsBody{display:flex;flex-direction:column;padding:2px 0}
+.dsd-bulkNode{display:flex;flex-direction:column}
+.dsd-bulkNodeRow{display:flex;align-items:center;gap:5px;min-height:28px;padding:1px 8px 1px 0}
+.dsd-bulkNodeRow:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}
+.dsd-caretSm{width:16px;height:16px;font-size:10px;line-height:16px}
+.dsd-bulkNodeTitle{flex:1;min-width:0;font-size:12px;color:var(--dsw-alias-label-primary,#e6e6e6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsd-bulkNodeTokens{flex:none;font-size:11px;color:var(--dsw-alias-label-secondary,#a8adb7);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dsd-bulkNodeBytes{flex:none;font-size:10.5px;color:var(--dsw-alias-label-tertiary,#8b909a);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:44px;text-align:right}
+.dsd-folderSm{width:20px;height:20px}
+.dsd-bulkFooterFix{position:sticky;bottom:0;background:var(--dsw-alias-bg-layer-2,#24262a);border:.5px solid var(--dsw-alias-border-l1,rgba(127,127,127,.22));border-radius:12px;padding:8px 10px;margin:6px 0 0;box-shadow:0 -2px 12px rgba(0,0,0,.16)}
+.dsd-pager{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding:2px 4px}
 `
+
+    // ---- the Session Manager ------------------------------------------------
+    /**
+     * The manager's local snapshot: the catalog, the measured sizes, the bin and
+     * the corpus fingerprint. It is page-local state, kept only so the panes can
+     * draw before the network answers; nothing in it is authoritative.
+     */
+    const MANAGE_CACHE_KEY = 'better-dsh-session-deletetool:manage-cache:v1'
+
+    function readManageCache() {
+      try {
+        const raw = window.localStorage.getItem(MANAGE_CACHE_KEY)
+        if (raw === null || raw === '') return null
+        const value = JSON.parse(raw)
+        return value !== null && typeof value === 'object' ? value : null
+      } catch {
+        return null
+      }
+    }
+
+    function writeManageCache(value) {
+      try {
+        window.localStorage.setItem(MANAGE_CACHE_KEY, JSON.stringify({ ...value, at: Date.now() }))
+      } catch {
+        // A full or private quota only costs the next paint's speed.
+      }
+    }
+
+    /**
+     * The manager entry, placed to the left of the bulk trash control.
+     *
+     * Like the bulk control it registers in the sidebar footer, renders nothing
+     * there, and mounts its real button as a sibling of the search slot. It
+     * anchors on the bulk control when that one is present, so the two plugin
+     * icons stay in one block and neither drifts into the host's icon set.
+     */
+    function ManageAnchor() {
+      useEffect(() => {
+        const node = document.createElement('button')
+        node.type = 'button'
+        node.className = 'dsd-anchor'
+        node.setAttribute('data-dsh-plugin', 'better-dsh-session-deletetool')
+        node.setAttribute('data-dsd-action', 'manage')
+        node.title = t('manage.icon')
+        node.setAttribute('aria-label', t('manage.icon'))
+        node.innerHTML = manageIconMarkup(BULK_ICON_SIZE)
+        const onClick = (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          setManageOpen(true)
+        }
+        node.addEventListener('click', onClick)
+
+        const mount = () => {
+          const bulk = document.querySelector('[data-dsh-plugin="better-dsh-session-deletetool"][data-dsd-action="batch"]')
+          if (bulk !== null && bulk.parentElement !== null) {
+            if (node.parentElement !== bulk.parentElement || node.nextElementSibling !== bulk) {
+              bulk.parentElement.insertBefore(node, bulk)
+            }
+            return true
+          }
+          const slot = document.querySelector('[class*="_searchSlot"]')
+          if (slot !== null && slot.parentElement !== null) {
+            slot.parentElement.insertBefore(node, slot)
+            return true
+          }
+          const search = document.querySelector('[class*="_searchButton"]')
+          if (search !== null && search.parentElement !== null) {
+            search.parentElement.insertBefore(node, search)
+            return true
+          }
+          return false
+        }
+
+        const observer = new MutationObserver(() => {
+          if (!node.isConnected) mount()
+        })
+        observer.observe(document.body, { childList: true, subtree: true })
+        mount()
+
+        return () => {
+          observer.disconnect()
+          node.removeEventListener('click', onClick)
+          node.remove()
+        }
+      }, [])
+
+      return null
+    }
+
+    /** The 18px sliders glyph the manager button draws, as markup. */
+    function manageIconMarkup(size) {
+      return '<svg viewBox="0 0 16 16" width="' + String(size) + '" height="' + String(size) + '"'
+        + ' fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"'
+        + ' stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"'
+        + ' focusable="false" style="display:block">'
+        + '<path d="M3 4.4h2.1M7.9 4.4H13M3 11.6h5.1M10.9 11.6H13"/>'
+        + '<circle cx="6.5" cy="4.4" r="1.4"/><circle cx="9.5" cy="11.6" r="1.4"/>'
+        + '</svg>'
+    }
+
+    /** The `shell.overlay` seat: the Recycle Bin, disk usage, cleanup and settings. */
+    function ManageDialog() {
+      const open = useSyncExternalStore(subscribeManage, getManageOpen)
+      const [page, setPage] = useState('batch')
+      const [error, setError] = useState(null)
+      const [notice, setNotice] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [trash, setTrash] = useState(null)
+      const [storage, setStorage] = useState(null)
+      const [catalog, setCatalog] = useState(null)
+      const [banned, setBanned] = useState(null)
+      const [bannedDraft, setBannedDraft] = useState('')
+      const [revision, setRevision] = useState('')
+      const [sizes, setSizes] = useState({})
+      const [scanning, setScanning] = useState(null)
+      const [cleanup, setCleanup] = useState(null)
+      const [settings, setSettings] = useState(null)
+      const [draft, setDraft] = useState(null)
+      const [pickedTrash, setPickedTrash] = useState(new Set())
+      const [pickedCleanup, setPickedCleanup] = useState(new Set())
+      const [confirmPurge, setConfirmPurge] = useState(null)
+      const dialog = useRef(null)
+      const cancelScan = useRef(false)
+      const usageOn = useSyncExternalStore(subscribeUsage, getUsageEnabled)
+
+      const fail = useCallback((reason) => {
+        setBusy(false)
+        setError(reason instanceof Error ? reason.message : String(reason))
+      }, [])
+
+      const loadTrash = useCallback(() => fetchTrash().then(
+        (payload) => {
+          setTrash(payload)
+          setPickedTrash(new Set())
+        },
+        fail,
+      ), [fail])
+
+      const loadStorage = useCallback(() => fetchStorage().then(
+        (payload) => setStorage(payload),
+        fail,
+      ), [fail])
+
+      const loadSettings = useCallback(() => fetchSettings().then(
+        (payload) => {
+          setSettings(payload)
+          setDraft(payload.settings)
+        },
+        fail,
+      ), [fail])
+
+      const loadCatalog = useCallback(() => fetchCatalog(usageOn).then(
+        (payload) => setCatalog(payload),
+        fail,
+      ), [usageOn, fail])
+
+      const loadBanned = useCallback(() => fetchBannedWords().then(
+        (payload) => {
+          setBanned(payload)
+          setBannedDraft(payload.raw ?? '')
+        },
+        fail,
+      ), [fail])
+
+      /** Re-read every pane's data. The size map is dropped so a refresh re-measures. */
+      const refreshAll = useCallback(() => {
+        setSizes({})
+        setCleanup(null)
+        loadTrash()
+        loadStorage()
+        loadCatalog()
+        loadBanned()
+        loadSettings()
+        fetchRevision().then((payload) => { if (payload?.ok === true) setRevision(payload.revision) }, () => {})
+      }, [loadTrash, loadStorage, loadCatalog, loadBanned, loadSettings])
+
+      const loadCleanup = useCallback(() => {
+        const ids = Array.isArray(storage?.sessions) ? storage.sessions.map((row) => row.id) : []
+        fetchCleanup(ids).then(
+          (payload) => {
+            setCleanup(payload)
+            setPickedCleanup(new Set())
+          },
+          fail,
+        )
+      }, [storage, fail])
+
+      const close = useCallback(() => {
+        if (busy) return
+        setManageOpen(false)
+        setError(null)
+        setNotice(null)
+        setConfirmPurge(null)
+      }, [busy])
+
+      useEffect(() => {
+        if (!open) return undefined
+        let alive = true
+        setError(null)
+        setNotice(null)
+        // The cached snapshot draws the panes immediately; the network answers
+        // replace it in place. Opening the manager over ninety Sessions now costs
+        // one paint instead of one catalog fold.
+        const cached = readManageCache()
+        if (cached !== null) {
+          if (cached.catalog !== undefined && cached.catalog !== null) setCatalog(cached.catalog)
+          if (cached.storage !== undefined && cached.storage !== null) setStorage(cached.storage)
+          if (cached.sizes !== undefined && cached.sizes !== null) setSizes(cached.sizes)
+          if (cached.trash !== undefined && cached.trash !== null) setTrash(cached.trash)
+          if (typeof cached.revision === 'string') setRevision(cached.revision)
+        }
+        Promise.all([
+          fetchTrash().then((payload) => { if (alive) setTrash(payload) }, () => {}),
+          fetchStorage().then((payload) => { if (alive) setStorage(payload) }, () => {}),
+          fetchSettings().then((payload) => {
+            if (!alive) return
+            setSettings(payload)
+            setDraft(payload.settings)
+          }, () => {}),
+          fetchBannedWords().then((payload) => {
+            if (!alive) return
+            setBanned(payload)
+            setBannedDraft(payload.raw ?? '')
+          }, () => {}),
+          fetchCatalog(false).then((payload) => { if (alive) setCatalog(payload) }, () => {}),
+          fetchRevision().then((payload) => { if (alive && payload?.ok === true) setRevision(payload.revision) }, () => {}),
+        ])
+        // The usage numbers arrive as a second catalog answer; drawing the list
+        // first is the whole point of splitting the request.
+        if (usageOn) {
+          fetchCatalog(true).then((payload) => { if (alive) setCatalog(payload) }, () => {})
+        }
+        return () => {
+          alive = false
+        }
+      }, [open, usageOn])
+
+      useEffect(() => {
+        if (!open) return
+        writeManageCache({ catalog, storage, sizes, trash, revision })
+      }, [open, catalog, storage, sizes, trash, revision])
+
+      useEffect(() => {
+        if (!open) return undefined
+        const timer = setInterval(() => {
+          fetchRevision().then((payload) => {
+            if (payload?.ok !== true) return
+            setRevision((previous) => {
+              if (previous !== '' && previous !== payload.revision) refreshAll()
+              return payload.revision
+            })
+          }, () => {})
+        }, 30_000)
+        return () => clearInterval(timer)
+      }, [open, refreshAll])
+
+      useEffect(() => {
+        if (!open) return
+        const node = dialog.current
+        if (node !== null && typeof node.focus === 'function') node.focus()
+      }, [open])
+
+      useEffect(() => {
+        if (!open || page !== 'cleanup' || storage === null) return
+        if (cleanup !== null) return
+        loadCleanup()
+      }, [open, page, storage, cleanup, loadCleanup])
+
+      if (!open) return null
+
+      const entries = Array.isArray(trash?.entries) ? trash.entries : []
+      const rows = Array.isArray(storage?.sessions) ? storage.sessions : []
+      const measured = rows.map((row) => ({ ...row, ...(sizes[row.id] ?? {}) })).filter((row) => Number.isFinite(row.bytes))
+      const measuredBytes = measured.reduce((sum, row) => sum + (row.bytes ?? 0), 0)
+      const topRows = [...measured].sort((left, right) => (right.bytes ?? 0) - (left.bytes ?? 0)).slice(0, 8)
+      const candidates = Array.isArray(cleanup?.candidates) ? cleanup.candidates : []
+
+      /** Every listed Session, flattened out of the catalog's Workspace groups. */
+      const flattenCatalog = () => {
+        if (!Array.isArray(catalog?.workspaces)) return []
+        const list = []
+        for (const section of catalog.workspaces) {
+          for (const row of Array.isArray(section.sessions) ? section.sessions : []) {
+            list.push({ ...row, workspaceTitle: section.title })
+          }
+        }
+        return list
+      }
+      const usageRows = flattenCatalog()
+      const tokensOf = (row) => (row?.usage?.disabled === true ? null : (Number.isFinite(row?.usage?.totalTokens) ? row.usage.totalTokens : null))
+      const bytesOf = (id) => (Number.isFinite(sizes[id]?.bytes) ? sizes[id].bytes : null)
+      const totalTokens = usageRows.reduce((sum, row) => sum + (tokensOf(row) ?? 0), 0)
+      const measuredCount = usageRows.filter((row) => bytesOf(row.id) !== null).length
+      const usageRowsSorted = [...usageRows].sort((left, right) => (bytesOf(right.id) ?? -1) - (bytesOf(left.id) ?? -1))
+
+      const restoreIds = (trashIds) => {
+        if (trashIds.length === 0 || busy) return
+        setBusy(true)
+        setError(null)
+        setNotice(null)
+        restoreTrashEntries(trashIds, false).then((payload) => {
+          setBusy(false)
+          if (payload.ok !== true) {
+            const first = Array.isArray(payload.conflicts) && payload.conflicts.length > 0 ? payload.conflicts[0] : null
+            setError(t('trash.conflict', {
+              n: Array.isArray(payload.conflicts) ? payload.conflicts.length : 0,
+              reason: first?.message ?? '',
+            }))
+            return
+          }
+          setNotice(t('trash.restored', { n: payload.restored.length }))
+          loadTrash()
+        }, fail)
+      }
+
+      const purgeIds = (trashIds) => {
+        if (trashIds.length === 0 || busy) return
+        setBusy(true)
+        setError(null)
+        setNotice(null)
+        purgeTrashEntries(trashIds).then((payload) => {
+          setBusy(false)
+          setConfirmPurge(null)
+          const failed = Array.isArray(payload.failed) ? payload.failed.length : 0
+          if (failed > 0) setError(payload.failed.map((line) => line.message).join(' / '))
+          setNotice(t('trash.purged', { n: Array.isArray(payload.purged) ? payload.purged.length : 0 }))
+          loadTrash()
+        }, fail)
+      }
+
+      const startScan = () => {
+        if (scanning !== null || rows.length === 0) return
+        cancelScan.current = false
+        const ids = rows.map((row) => row.id)
+        setScanning({ done: 0, total: ids.length })
+        setError(null)
+        const step = (offset) => {
+          if (cancelScan.current || offset >= ids.length) {
+            setScanning(null)
+            return
+          }
+          const batch = ids.slice(offset, offset + 20)
+          scanStorage(batch, false).then(
+            (payload) => {
+              const next = {}
+              for (const row of payload.results) next[row.id] = row
+              setSizes((previous) => ({ ...previous, ...next }))
+              setScanning({ done: Math.min(offset + 20, ids.length), total: ids.length })
+              setTimeout(() => step(offset + 20), 0)
+            },
+            (reason) => {
+              setScanning(null)
+              fail(reason)
+            },
+          )
+        }
+        step(0)
+      }
+
+      const cancelScanRun = () => {
+        cancelScan.current = true
+      }
+
+      const toTrashCandidates = () => {
+        const ids = [...pickedCleanup]
+        if (ids.length === 0 || busy) return
+        setBusy(true)
+        setError(null)
+        setNotice(null)
+        const roots = ids.map((sessionId) => ({ sessionId, descendants: [] }))
+        deleteBatch(roots, false, true, 'trash', false).then(
+          (payload) => {
+            setBusy(false)
+            const failed = Array.isArray(payload.failed) ? payload.failed : []
+            if (failed.length > 0) setError(failed.map((line) => line.message).join(' / '))
+            const moved = Array.isArray(payload.removed) ? payload.removed.length : 0
+            setNotice(`${t('cleanup.toTrash')}：${moved}`)
+            setCleanup(null)
+            loadStorage()
+            loadTrash()
+          },
+          fail,
+        )
+      }
+
+      const saveDraft = () => {
+        if (draft === null || busy) return
+        setBusy(true)
+        setError(null)
+        setNotice(null)
+        saveSettings(draft).then(
+          (payload) => {
+            setBusy(false)
+            setSettings(payload)
+            setDraft(payload.settings)
+            setNotice(t('settings.saved'))
+          },
+          fail,
+        )
+      }
+
+      const tabs = [
+        ['batch', 'manage.tabBatch'],
+        ['usage', 'manage.tabUsage'],
+        ['cleanup', 'manage.tabCleanup'],
+        ['trash', 'manage.tabTrash'],
+        ['settings', 'manage.tabSettings'],
+      ]
+
+      const trashRow = (entry) => {
+        const title = entry.broken === true
+          ? t('trash.broken')
+          : (entry.sessions?.[0]?.title !== undefined && entry.sessions[0].title !== ''
+            ? entry.sessions[0].title
+            : entry.trashId)
+        const confirming = confirmPurge === entry.trashId
+        return h('div', { className: 'dsd-manageRow', key: entry.trashId }, [
+          h('div', { className: 'dsd-manageRowMain', key: 'main' }, [
+            h('span', { className: 'dsd-manageTitle', key: 'title', children: title }),
+            h('span', {
+              className: 'dsd-manageMeta',
+              key: 'meta',
+              children: [
+                t('trash.deletedAt', { time: formatMoment(entry.deletedAt) }),
+                t('trash.sessions', { n: entry.totalSessions ?? 0 }),
+                t('trash.purgeAt', { time: formatMoment(entry.purgeAfter) }),
+                formatBytesText(entry.totalBytes ?? 0),
+                entry.expired === true ? t('trash.expired') : '',
+              ].filter((part) => part !== '').join(' · '),
+            }),
+          ]),
+          entry.broken === true
+            ? null
+            : h('div', { className: 'dsd-manageRowActions', key: 'actions' }, [
+              h('button', {
+                type: 'button',
+                className: 'dsd-button dsd-outline dsd-btnSm',
+                disabled: busy,
+                onClick: () => restoreIds([entry.trashId]),
+                children: t('trash.restore'),
+              }),
+              h('button', {
+                type: 'button',
+                className: `dsd-button dsd-btnSm ${confirming ? 'dsd-solid dsd-danger' : 'dsd-outline dsd-dangerText'}`,
+                disabled: busy,
+                onClick: () => {
+                  if (!confirming) {
+                    setConfirmPurge(entry.trashId)
+                    return
+                  }
+                  purgeIds([entry.trashId])
+                },
+                children: confirming ? t('trash.confirmPurge', { n: 1 }) : t('trash.purge'),
+              }),
+            ]),
+        ])
+      }
+
+      const body = () => {
+        if (page === 'batch') {
+          // 0.8.2: the merged bulk workspace lives in this tab; the old
+          // "open the bulk list" second step is gone.
+          return h(BulkWorkspace, { key: 'bulk' })
+        }
+        if (page === 'trash') {
+          return h('div', { className: 'dsd-manageBody', key: 'trash' }, [
+            h('p', { className: 'dsd-desc', key: 'desc', children: t('trash.desc') }),
+            h('div', { className: 'dsd-manageTools', key: 'tools' }, [
+              h('button', {
+                type: 'button',
+                className: 'dsd-button dsd-outline dsd-btnSm',
+                disabled: busy,
+                onClick: () => loadTrash(),
+                children: t('manage.refresh'),
+              }),
+              h('button', {
+                type: 'button',
+                className: 'dsd-button dsd-outline dsd-btnSm',
+                disabled: busy || entries.length === 0,
+                onClick: () => {
+                  setBusy(true)
+                  cleanTrash().then((payload) => {
+                    setBusy(false)
+                    setNotice(t('trash.cleaned', { n: payload.autoPurged?.purged?.length ?? 0 }))
+                    loadTrash()
+                    loadStorage()
+                  }, fail)
+                },
+                children: t('trash.clean'),
+              }),
+              h('button', {
+                type: 'button',
+                className: 'dsd-button dsd-outline dsd-btnSm',
+                disabled: busy || entries.length === 0,
+                onClick: () => restoreIds(entries.filter((entry) => entry.broken !== true).map((entry) => entry.trashId)),
+                children: t('trash.restoreAll'),
+              }),
+              h('button', {
+                type: 'button',
+                className: 'dsd-button dsd-outline dsd-btnSm',
+                onClick: () => openPluginDirectory('trash').catch(fail),
+                children: t('trash.open'),
+              }),
+              h('button', {
+                type: 'button',
+                className: `dsd-button dsd-btnSm ${confirmPurge === 'all' ? 'dsd-solid dsd-danger' : 'dsd-outline dsd-dangerText'}`,
+                disabled: busy || entries.length === 0,
+                onClick: () => {
+                  if (confirmPurge !== 'all') {
+                    setConfirmPurge('all')
+                    return
+                  }
+                  purgeIds(entries.filter((entry) => entry.broken !== true).map((entry) => entry.trashId))
+                },
+                children: confirmPurge === 'all' ? t('trash.confirmPurgeAll', { n: entries.length }) : t('trash.purgeAll'),
+              }),
+            ]),
+            trash?.retentionDays !== undefined
+              ? h('p', { className: 'dsd-tip', key: 'retention', children: t('trash.retention', { n: trash.retentionDays }) })
+              : null,
+            entries.length === 0
+              ? h('p', { className: 'dsd-empty', key: 'empty', children: t('trash.empty') })
+              : h('div', { className: 'dsd-manageList', key: 'list' }, entries.map(trashRow)),
+          ])
+        }
+        if (page === 'usage') {
+          // 0.8.3: the bulk pane's tree, read-only, with the corpus card on top.
+          return h(UsageWorkspace, {
+            key: 'usage',
+            sizes,
+            scanning,
+            busy,
+            storage,
+            onScan: startScan,
+            onCancelScan: cancelScanRun,
+            onRefresh: refreshAll,
+          })
+        }
+        if (page === 'cleanup') {
+          return h('div', { className: 'dsd-manageBody', key: 'cleanup' }, [
+            h('p', { className: 'dsd-desc', key: 'desc', children: t('cleanup.desc') }),
+            Array.isArray(trash?.upcoming) && trash.upcoming.length > 0
+              ? h('div', { className: 'dsd-manageList', key: 'upcoming' }, [
+                h('p', { className: 'dsd-manageSubtitle', key: 'title', children: t('cleanup.upcomingTitle', { n: trash.upcomingCount ?? trash.upcoming.length }) }),
+                h('p', { className: 'dsd-tip', key: 'hint', children: t('cleanup.upcomingDesc') }),
+                ...trash.upcoming.slice(0, 20).map((entry) => h('div', { className: 'dsd-manageRow', key: entry.trashId }, [
+                  h('div', { className: 'dsd-manageRowMain', key: 'main' }, [
+                    h('span', { className: 'dsd-manageTitle', key: 'title', children: entry.title }),
+                    h('span', {
+                      className: 'dsd-manageMeta',
+                      key: 'meta',
+                      children: `${t('trash.purgeAt', { time: formatMoment(entry.purgeAfter) })} · ${formatBytesText(entry.totalBytes ?? 0)}`,
+                    }),
+                  ]),
+                ])),
+                h('div', { className: 'dsd-manageTools', key: 'cleanTools' }, [
+                  h('button', {
+                    type: 'button',
+                    className: confirmPurge === 'expired'
+                      ? 'dsd-button dsd-solid dsd-danger dsd-btnSm'
+                      : 'dsd-button dsd-outline dsd-dangerText dsd-btnSm',
+                    disabled: busy,
+                    onClick: () => {
+                      if (confirmPurge !== 'expired') {
+                        setConfirmPurge('expired')
+                        return
+                      }
+                      setBusy(true)
+                      cleanTrash().then(
+                        (payload) => {
+                          setBusy(false)
+                          setConfirmPurge(null)
+                          setNotice(t('trash.cleaned', { n: payload.purged?.length ?? 0 }))
+                          refreshAll()
+                        },
+                        fail,
+                      )
+                    },
+                    children: confirmPurge === 'expired'
+                      ? t('trash.confirmPurgeAll', { n: trash.upcomingCount ?? 0 })
+                      : t('trash.clean'),
+                  }),
+                ]),
+              ])
+              : null,
+            cleanup === null
+              ? h('p', { className: 'dsd-empty', key: 'loading', children: t('manage.loading') })
+              : h('div', { className: 'dsd-manageBody', key: 'inner' }, [
+                h('p', {
+                  className: 'dsd-tip',
+                  key: 'policy',
+                  children: t('cleanup.policy', {
+                    days: cleanup.policy?.idleDays ?? 60,
+                    size: formatBytesText(cleanup.policy?.largeBytes ?? 0),
+                  }),
+                }),
+                Array.isArray(cleanup.needsScan) && cleanup.needsScan.length > 0
+                  ? h('p', { className: 'dsd-tip', key: 'needsScan', children: t('cleanup.needsScan', { n: cleanup.needsScan.length }) })
+                  : null,
+                h('div', { className: 'dsd-manageTools', key: 'tools' }, [
+                  h('button', {
+                    type: 'button',
+                    className: 'dsd-button dsd-outline dsd-btnSm',
+                    disabled: busy,
+                    onClick: () => {
+                      setCleanup(null)
+                      loadCleanup()
+                    },
+                    children: t('manage.refresh'),
+                  }),
+                  h('button', {
+                    type: 'button',
+                    className: 'dsd-button dsd-solid dsd-danger dsd-btnSm',
+                    disabled: busy || pickedCleanup.size === 0,
+                    onClick: toTrashCandidates,
+                    children: `${t('cleanup.toTrash')}（${pickedCleanup.size}）`,
+                  }),
+                ]),
+                candidates.length === 0
+                  ? h('p', { className: 'dsd-empty', key: 'empty', children: t('cleanup.empty') })
+                  : h('div', { className: 'dsd-manageList', key: 'list' }, candidates.map((candidate) => h('label', {
+                    className: 'dsd-manageRow dsd-manageCheckRow',
+                    key: candidate.id,
+                  }, [
+                    h('input', {
+                      type: 'checkbox',
+                      className: 'dsd-check',
+                      key: 'check',
+                      checked: pickedCleanup.has(candidate.id),
+                      onChange: () => setPickedCleanup((previous) => {
+                        const next = new Set(previous)
+                        if (next.has(candidate.id)) next.delete(candidate.id)
+                        else next.add(candidate.id)
+                        return next
+                      }),
+                    }),
+                    h('div', { className: 'dsd-manageRowMain', key: 'main' }, [
+                      h('span', { className: 'dsd-manageTitle', key: 'title', children: candidate.title === '' ? t('batch.untitled') : candidate.title }),
+                      h('span', {
+                        className: 'dsd-manageMeta',
+                        key: 'meta',
+                        children: `${formatBytesText(candidate.bytes)} · ${candidate.reasons.join(' · ')}`,
+                      }),
+                    ]),
+                  ]))),
+              ]),
+          ])
+        }
+        // settings
+        return h('div', { className: 'dsd-manageBody', key: 'settings' }, [
+          draft === null
+            ? h('p', { className: 'dsd-empty', key: 'loading', children: t('manage.loading') })
+            : h('div', { className: 'dsd-form', key: 'form' }, [
+              h('p', { className: 'dsd-manageSubtitle', key: 'autoTitle', children: t('settings.autoTitle') }),
+              h('label', { className: 'dsd-formRow', key: 'retention' }, [
+                h('span', { className: 'dsd-formLabel', children: t('settings.retention') }),
+                h('input', {
+                  className: 'dsd-input dsd-inputSm',
+                  type: 'number',
+                  min: 1,
+                  max: 3650,
+                  value: draft.trashRetentionDays,
+                  onChange: (event) => setDraft({ ...draft, trashRetentionDays: Number(event.target.value) }),
+                }),
+              ]),
+              h('label', { className: 'dsd-formCheck', key: 'auto' }, [
+                h('input', {
+                  type: 'checkbox',
+                  className: 'dsd-check',
+                  checked: draft.autoCleanup,
+                  onChange: () => setDraft({ ...draft, autoCleanup: !draft.autoCleanup }),
+                }),
+                h('span', { className: 'dsd-choiceText', children: t('settings.autoCleanup') }),
+                h('span', { className: 'dsd-choiceHint dsd-choiceInline', children: t('settings.autoCleanupHint') }),
+              ]),
+              h('p', { className: 'dsd-manageSubtitle', key: 'exportTitle', children: t('settings.exportTitle') }),
+              h('label', { className: 'dsd-formRow', key: 'format' }, [
+                h('span', { className: 'dsd-formLabel', children: t('settings.exportFormat') }),
+                h(SelectBox, {
+                  value: draft.exportFormat ?? 'markdown',
+                  ariaLabel: t('settings.exportFormat'),
+                  options: [
+                    { value: 'markdown', label: t('export.md') },
+                    { value: 'html', label: t('export.html') },
+                    { value: 'json', label: t('export.json') },
+                    { value: 'zip', label: t('export.zip') },
+                  ],
+                  onChange: (next) => setDraft({ ...draft, exportFormat: next }),
+                }),
+              ]),
+              h('div', { className: 'dsd-formRow', key: 'exportDir' }, [
+                h('span', { className: 'dsd-formLabel', children: t('settings.exportDir') }),
+                h('input', {
+                  className: 'dsd-input',
+                  type: 'text',
+                  placeholder: t('settings.dirHint'),
+                  value: draft.exportDirectory,
+                  onChange: (event) => setDraft({ ...draft, exportDirectory: event.target.value }),
+                }),
+                h('button', {
+                  type: 'button',
+                  className: 'dsd-button dsd-outline dsd-btnSm',
+                  key: 'choose',
+                  onClick: () => {
+                    selectDirectory().then(
+                      (payload) => { if (payload.canceled !== true) setDraft({ ...draft, exportDirectory: payload.path }) },
+                      fail,
+                    )
+                  },
+                  children: t('export.choose'),
+                }),
+              ]),
+              h('p', { className: 'dsd-manageSubtitle', key: 'redactTitle', children: t('settings.redactTitle') }),
+              h('label', { className: 'dsd-formCheck', key: 'redact' }, [
+                h('input', {
+                  type: 'checkbox',
+                  className: 'dsd-check',
+                  checked: draft.redaction?.enabled !== false,
+                  onChange: () => setDraft({
+                    ...draft,
+                    redaction: { ...draft.redaction, enabled: !(draft.redaction?.enabled !== false) },
+                  }),
+                }),
+                h('span', { className: 'dsd-choiceText', children: t('settings.redact') }),
+              ]),
+              h('label', { className: 'dsd-formRow', key: 'pathMode' }, [
+                h('span', { className: 'dsd-formLabel', children: t('settings.pathMode') }),
+                h(SelectBox, {
+                  value: draft.redaction?.pathMode ?? 'all',
+                  ariaLabel: t('settings.pathMode'),
+                  options: [
+                    { value: 'all', label: t('settings.pathModeAll') },
+                    { value: 'user', label: t('settings.pathModeUser') },
+                  ],
+                  onChange: (next) => setDraft({
+                    ...draft,
+                    redaction: { ...draft.redaction, pathMode: next },
+                  }),
+                }),
+              ]),
+              ...(Array.isArray(settings?.redactionCategories) ? settings.redactionCategories : []).map((category) => h('div', {
+                className: 'dsd-formRule',
+                key: category.id,
+              }, [
+                h('label', { className: 'dsd-formCheck', key: 'row' }, [
+                  h('input', {
+                    type: 'checkbox',
+                    className: 'dsd-check',
+                    checked: draft.redaction?.categories?.[category.id] !== false,
+                    onChange: () => setDraft({
+                      ...draft,
+                      redaction: {
+                        ...draft.redaction,
+                        categories: {
+                          ...draft.redaction?.categories,
+                          [category.id]: !(draft.redaction?.categories?.[category.id] !== false),
+                        },
+                      },
+                    }),
+                  }),
+                  h('span', { className: 'dsd-choiceText', children: category.label }),
+                ]),
+                h('p', { className: 'dsd-formRuleDesc', key: 'desc', children: category.description }),
+              ])),
+              h('p', { className: 'dsd-tip', key: 'redactNote', children: t('settings.redactNote') }),
+              h('p', { className: 'dsd-manageSubtitle', key: 'bannedTitle', children: t('settings.bannedTitle') }),
+              h('p', { className: 'dsd-tip dsd-pathLine', key: 'bannedPath', children: banned?.file ?? '' }),
+              h('textarea', {
+                className: 'dsd-textarea',
+                key: 'banned',
+                rows: 5,
+                spellCheck: false,
+                value: bannedDraft,
+                onChange: (event) => setBannedDraft(event.target.value),
+              }),
+              h('div', { className: 'dsd-formActions', key: 'bannedActions' }, [
+                h('button', {
+                  type: 'button',
+                  className: 'dsd-button dsd-outline dsd-btnSm',
+                  disabled: busy,
+                  onClick: () => {
+                    setBusy(true)
+                    saveBannedWords(bannedDraft).then(
+                      (payload) => {
+                        setBusy(false)
+                        setBanned(payload)
+                        setNotice(t('settings.bannedSaved'))
+                        setCleanup(null)
+                      },
+                      fail,
+                    )
+                  },
+                  children: t('settings.bannedSave'),
+                }),
+                h('button', {
+                  type: 'button',
+                  className: 'dsd-button dsd-outline dsd-btnSm',
+                  onClick: () => openPluginDirectory('plugin').catch(fail),
+                  children: t('manage.openPlugin'),
+                }),
+              ]),
+              h('p', { className: 'dsd-manageSubtitle', key: 'backupTitle', children: t('settings.backupTitle') }),
+              h('div', { className: 'dsd-formRow', key: 'backupDir' }, [
+                h('span', { className: 'dsd-formLabel', children: t('settings.backupDir') }),
+                h('input', {
+                  className: 'dsd-input',
+                  type: 'text',
+                  placeholder: t('settings.dirHint'),
+                  value: draft.backupDirectory,
+                  onChange: (event) => setDraft({ ...draft, backupDirectory: event.target.value }),
+                }),
+              ]),
+              h('div', { className: 'dsd-formActions', key: 'actions' }, [
+                h('button', {
+                  type: 'button',
+                  className: 'dsd-button dsd-primary dsd-btnSm',
+                  disabled: busy,
+                  onClick: saveDraft,
+                  children: t('settings.save'),
+                }),
+                h('button', {
+                  type: 'button',
+                  className: 'dsd-button dsd-outline dsd-btnSm',
+                  onClick: () => openPluginDirectory('exports').catch(fail),
+                  children: t('settings.openExports'),
+                }),
+              ]),
+            ]),
+        ])
+      }
+
+      return h('div', {
+        className: 'dsd-overlay',
+        role: 'presentation',
+        onKeyDownCapture: (event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            close()
+          }
+        },
+      }, [
+        h('div', { className: 'dsd-mask', key: 'mask', 'aria-hidden': true, onClick: close }),
+        h('div', {
+          className: 'dsd-dialog dsd-dialogManage',
+          key: 'dialog',
+          ref: dialog,
+          tabIndex: -1,
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-label': t('manage.title'),
+        }, [
+          h('div', { className: 'dsd-head', key: 'head' }, [
+            h('span', { className: 'dsd-headIcon', key: 'icon', 'aria-hidden': true, children: treeGlyph('trash', 16) }),
+            h('h2', { className: 'dsd-title', key: 'title', children: t('manage.title') }),
+            h('button', {
+              type: 'button',
+              className: 'dsd-close',
+              key: 'close',
+              'aria-label': t('manage.close'),
+              onClick: close,
+              children: '×',
+            }),
+          ]),
+          h('div', { className: 'dsd-tabs', key: 'tabs' }, tabs.map(([value, label]) => h('button', {
+            type: 'button',
+            key: value,
+            className: `dsd-tab${page === value ? ' dsd-tabActive' : ''}`,
+            onClick: () => setPage(value),
+            children: t(label),
+          }))),
+          error === null ? null : h('p', { className: 'dsd-error', key: 'error', children: `${t('manage.failed')}：${error}` }),
+          notice === null ? null : h('p', { className: 'dsd-doneNote', key: 'notice', children: notice }),
+          h('div', {
+            className: `dsd-manageScroll${page === 'batch' || page === 'usage' ? ' dsd-manageScrollBulk' : ''}`,
+            key: 'body',
+          }, body()),
+        ]),
+      ])
+    }
 
     /** Mount the plugin's stylesheet with its components. */
     function Styles() {
@@ -2794,6 +5944,27 @@ window.__ModuleLoader__.load({
             WithStyles(BulkDeleteDialog),
           ),
         )
+        // 0.8.0: one export row in the same "⋯" menu, plus the Session Manager
+        // entry and its dialog. The manager registers in the sidebar footer like
+        // the bulk control, and mounts its button beside that one.
+        ctx.slots.inject('sidebar.workspaces.session.menu.item', () =>
+          ctx.slots.register(
+            { name: 'sidebar.workspaces.session.menu.item', id: 'better-dsh-session-deletetool-export', order: 490, locale: NS },
+            WithStyles(ExportSessionMenuItem),
+          ),
+        )
+        ctx.slots.inject('shell.overlay', () =>
+          ctx.slots.register(
+            { name: 'shell.overlay', id: 'better-dsh-session-deletetool-export-dialog', order: 62, locale: NS },
+            WithStyles(ExportDialog),
+          ),
+        )
+        ctx.slots.inject('shell.overlay', () =>
+          ctx.slots.register(
+            { name: 'shell.overlay', id: 'better-dsh-session-deletetool-manage-dialog', order: 63, locale: NS },
+            WithStyles(ManageDialog),
+          ),
+        )
       },
       /**
        * The pure halves of the bulk dialog, reachable only from a test run.
@@ -2808,6 +5979,9 @@ window.__ModuleLoader__.load({
             subtreeIds,
             setBulkOpen,
             failureOf,
+            UsageWorkspace,
+            BulkWorkspace,
+            SelectBox,
           },
         }
         : {}),

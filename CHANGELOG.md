@@ -1,5 +1,232 @@
 # Changelog
 
+## 0.8.6
+
+**One scroll instead of pages, and one dropdown for the whole plugin.**
+
+- **No more paging.** The bulk pane dropped its page state, page count and
+  previous/next controls. Every workspace group opens by default and all
+  conversations live in one list that scrolls, so selection, search and
+  filtering always act on the whole corpus.
+- **One dropdown component.** All twelve native `<select>` controls (export
+  dialog, both bulk dialogs, usage pane and settings) were replaced by one
+  `SelectBox`: a trigger button plus a listbox panel. Trigger: 10px radius,
+  36px high (30px compact), soft border, chevron that flips when open, hover /
+  focus / disabled / pressed states. Menu: 13px radius, dark floating panel,
+  thin border and shadow, 5px inset, 32px options with hover, selected
+  (accent tint + check mark), keyboard focus and disabled states.
+- **One set of tokens.** `--dsd-select-*` variables own the radius, heights,
+  background, border, shadow and spacing, so a theme change is one edit rather
+  than a per-page stylesheet.
+
+## 0.8.5
+
+**Workspace groups read as folders, and the usage tree keeps families together.**
+
+- Workspace group headers now use the folder glyph instead of the session glyph.
+- **Workspace filter fixed.** The bulk pane's session entries did not carry
+  `workspaceId`, so choosing any workspace matched nothing and the list went
+  blank. Each entry now carries its workspace and the filter works.
+- The subagent option was removed from the kind filter in both the bulk pane and
+  the legacy bulk dialog.
+- **Usage & size uses the bulk tree.** The pane builds one global forest and each
+  workspace takes the roots it owns, so a subagent whose own workspace is
+  `ungrouped` still hangs under the conversation that spawned it. Indentation is
+  16px per level.
+- The bulk action bar is a 12px rounded dark panel with a thin border and a soft
+  shadow instead of a square black strip.
+
+## 0.8.4
+
+**No more squeezed rows, and cleanup lists names.**
+
+- **Squeezing fixed.** A workspace group was a shrinking flex item with
+  `overflow:hidden`, so its automatic minimum height collapsed and the browser
+  compressed the rows instead of scrolling. Groups are now `flex:0 0 auto`;
+  the list owns the scroll, fixed blocks stay `flex:none`, and the scrollbar is
+  8px.
+- Cleanup suggestions read title snapshots in one batch and fall back to the
+  project directory name, so the pane lists conversations by name instead of id.
+- The default idle rule is 60 days (was 90) and the reason line reads
+  「超过 N 天未更新」.
+
+## 0.8.3
+
+**Selection, scrolling, cleanup and the single-conversation menu.**
+
+- **Bulk selection follows 0.7.5 again.** A single click takes the whole family
+  under a row; a double click takes only that row. The two are separated by the
+  deferred-toggle window so a double click never flashes through two singles.
+- The bulk list scrolls inside its own region instead of pushing the dialog
+  past the viewport.
+- **Usage & size became a tree.** Workspace groups hold the same family tree as
+  the bulk pane, each row shows own/family tokens and measured bytes, and the
+  0.7.5 corpus card sits on top with a fourth metric, disk usage.
+- **Single-conversation menu.** Export conversation moved above delete and reads
+  in the normal text colour; delete stays below in red.
+- **Cleanup no longer fails with `HTTP 200`.** The route returned the suggestion
+  object without `ok:true`, which the client read as a failure.
+
+## 0.8.2
+
+**One bulk-delete workspace, and a session index that makes it instant.**
+
+- **The two bulk screens are one.** The 「批量会话删除」 tab no longer shows a
+  project list and a separate 「打开批量删除列表」 button. It is a single
+  workspace: the search, sort, kind filter, workspace filter and refresh controls
+  sit on top, the project directories are collapsible one-line groups below them,
+  and each group holds its real family tree. Selection, paging and deletion
+  reuse the existing bulk logic untouched.
+- **Collapsible project groups.** Each group is one compact row: a caret, a
+  project checkbox (all / partial / none over its sessions), the directory name
+  and the session count. A group opens to its family roots; a search that
+  matches inside it auto-expands it.
+- **Compact session rows.** A row is one line: caret, four-state checkbox, kind
+  glyph, name, status badges, `own/family` tokens and bytes, and the folder
+  button. Children indent under their parent with the same tree the bulk dialog
+  drew, so a subagent's own subagent still nests one level deeper.
+- **Paging counts families.** Page size is roots per page; a family is never cut
+  across a boundary, selection survives page changes, and expanded groups stay
+  expanded.
+- **The session index.** A new Host module (`session-index.js`) builds one file,
+  `<plugin-data>/session-index.json`, holding the Workspace groups, every
+  Session's parent/child relation, its own token fold and its measured bytes.
+  The bulk workspace reads that file instead of asking for a fresh catalog and a
+  log fold on every open. A build is atomic (temp file + rename) and serialised:
+  a second refresh while one runs answers `index-busy`, and the button reads
+  「刷新中」 and is disabled meanwhile.
+- **Refresh policy.** A missing index, or one from another day or older than two
+  hours, triggers one automatic refresh on first open; a fresh index draws
+  immediately. The index status line shows when it was built, and the pane says
+  「使用批量删除前请先刷新」 until the first build finishes.
+- **New routes:** `/index` (read the stored index and its age) and
+  `/index-refresh` (rebuild, refusing concurrency). Tests: 59.
+
+## 0.8.1
+
+**One entry, five panes, and a redaction engine worth the name.**
+
+- **One entry.** The separate sliders button is gone. The trash control beside
+  the Workspace search opens the Session Manager, and the manager's first pane
+  is the bulk delete it used to open directly. Every Session row anywhere in the
+  plugin now uses the same card: a title, a fact line and figures on the right.
+- **Five panes.** **Bulk delete** · **Usage & size** · **Cleanup** · **Recycle
+  Bin** · **Settings**. The bulk pane keeps every 0.7.x selection, filter and
+  paging behaviour and drops the corpus token card, which the usage pane now
+  owns.
+- **Usage & size.** Each conversation's own tokens and exact bytes, with a total
+  for each and a measured count ("72/107 measured"). Paths, the bin, the backup
+  folder and the export folder are reported beside it.
+- **Cleanup.** The pane now opens with what the next automatic cleanup would
+  remove (expired Recycle Bin entries, with their purge time and size), then the
+  heuristic suggestions. Nothing in either list is deleted by the pane itself;
+  the expired list carries one explicit, twice-confirmed purge button.
+- **Settings.** Auto-delete (retention days and the on-open switch), export
+  defaults (format and folder, with a native folder picker), redaction (master
+  switch, per-category switches with their own explanation line, and the path
+  mode), the banned-word editor with its file path, and the backup folder.
+- **Export paths.** The export dialog shows the destination, offers "choose
+  folder", and a "set as default path" switch that writes the format and folder
+  back to the settings. Files are written to a temporary sibling and renamed, so
+  a failed write leaves no half file.
+- **Cache, refresh and auto-refresh.** The manager keeps its catalog, sizes, bin
+  and fingerprint in `localStorage`, draws from that snapshot immediately, and
+  replaces it with the network answer. Every pane has a refresh control, and a
+  30-second poll asks `/revision` (a size+mtime hash of every log) whether
+  anything changed before paying for a re-read.
+- **The redaction engine is rewritten.**
+  - A rule registry (`{ id, category, priority, detect, validate }`) in which a
+    new category is a new rule, not a change to the pipeline.
+  - One pass: every rule reports spans, overlaps resolve by priority then
+    length, and the text is rewritten from the last span backwards.
+  - Stable placeholders (`<PATH_1>`, `<CREDENTIAL_2>`): the same value maps to
+    the same marker inside one export; the map lives in memory only.
+  - Structured walking: strings are masked as values (so a JSON export keeps its
+    shape), and fields named `apiKey`, `authorization`, `password`, `token` … are
+    masked by name alone.
+  - Validators: Chinese ID checksum, Luhn for bank cards, IPv4 range, entropy
+    ≥ 3.5 bits/char within 80 characters of a credential keyword, with UUID /
+    git hash / hex digest exclusions.
+  - Eight independently switched categories: paths (whole path or account name
+    only), credentials, phones (CN + E.164), email, identity numbers, IP, banned
+    words, and URL query secrets.
+  - Banned words live in `banned-words.txt` beside the settings, are edited from
+    the settings pane, are NFKC-normalized and case-insensitive, and accept
+    plain words, `re:<pattern>` and `/pattern/flags`.
+  - A second scan of the masked output reports what still matched, and the UI
+    carries the "best-effort, review before sharing" line.
+- **Folder picking.** Export and backup destinations can be chosen through DSH's
+  own `ctx.directoryPicker` (`/select-directory`), so the dialog is the platform
+  window; a profile without a native backend says so and keeps the text field.
+- **Fixed: opening the bin no longer reports a failure behind HTTP 200.** The
+  bin lists and never purges on open; the purge is its own explicit request, and
+  its partial failures come back as `failed[]` instead of a 200 that looked
+  clean.
+- **Fixed: incomplete disk scans.** The measurement ceiling rose from 5,000 to
+  50,000 files, a truncated walk is reported as `incomplete` rather than short,
+  and the usage pane shows `measured/total` so a half scan cannot read as a
+  whole one.
+- **New routes:** `/select-directory`, `/banned-words`, `/revision`. Tests: 52.
+
+## 0.8.0
+
+**From a delete tool to a recoverable conversation manager.** Every earlier
+release deleted files and stopped there; this release makes a delete a move into
+a bin the plugin owns, and surrounds it with the archive, export, redaction and
+storage views a conversation manager needs.
+
+- **A Recycle Bin.** A delete now defaults to *moving* the family into
+  `<DSH_HOME>/plugin-data/better-dsh-session-deletetool/trash/`, one entry per
+  operation with a `manifest.json` recording every Session's id, original
+  directory, stored header, title, parent relation, file list and exact byte
+  size, plus the Workspace slot, the archive/pin state, the deletion time and
+  the planned purge time. The bin is isolated from DSH's own `sessions` tree:
+  nothing is written there, and the moved directories come back only through a
+  restore.
+- **Restore.** A restore checks every conflict first — a live id again, or an
+  occupied original directory — and refuses the whole entry rather than
+  overwriting anything. A clean restore puts the files back, reattaches the
+  Workspace (`attachSession`), restores archive/pin membership and drops the
+  stale projection checkpoint so DSH rebuilds its own fold.
+- **Delete mode and pre-delete backups.** Both dialogs gained a mode choice
+  (Recycle Bin is the default; permanent delete is still there, behind its own
+  radio) and a "back up before deleting" switch. A backup that fails aborts the
+  delete before a single file moves; a batch takes one archive over everything
+  it is about to touch.
+- **Exports.** A conversation, or its whole family, can be written as Markdown
+  (turns, roles, timestamps, tool calls with arguments and result), HTML (one
+  self-contained file, no network fetch) or JSON (the raw logical events, kept
+  field for field), or as a ZIP holding every Session's Markdown, JSON,
+  metadata and optionally its original artifact directory.
+- **One redaction pass.** Markdown, HTML, JSON and ZIP all run through the same
+  rule table: Windows and POSIX absolute paths, user directories, UNC paths,
+  email, mobile numbers, API keys (`sk-`), Bearer tokens, AWS keys, JWTs,
+  private-key blocks and labelled credentials. The findings carry a label and a
+  count, never a matched value. Rules and the switch are in the settings; a
+  preview route renders the masked Markdown without the original bytes.
+- **Disk usage.** Exact bytes per Session, measured from `stat` calls over the
+  located directory — never an estimate. The index is read once, sizes are
+  scanned in batches of twenty, the scan shows progress and can be cancelled,
+  and a measurement is cached against the log's size and mtime. The view also
+  reports the Recycle Bin, the backup folder and the export folder.
+- **Cleanup suggestions.** Age, size, archived state and a missing parent
+  produce a suggested list; nothing is ever deleted automatically, and the list
+  itself says why each row is there.
+- **Settings.** Retention (30 days by default), auto-cleanup on open, custom
+  backup and export directories, and the redaction default are stored in
+  `<plugin-data>/settings.json`. A directory inside the DSH data root is
+  refused, so the plugin cannot scatter its own files through DSH's storage.
+- **Performance.** The bulk dialog now draws its list from a usage-free catalog
+  answer and folds the logs in one follow-up answer, so opening it no longer
+  waits on every log. The usage fold cache is unchanged and still keyed by each
+  log's size and mtime.
+- **Compatibility.** The delete routes keep their shapes (`/delete` and
+  `/delete-batch` now also accept `mode` and `backup`); a request without a mode
+  gets the Recycle Bin. The 0.7.x family tree, the four-state checkboxes, the
+  archive filters, the icon anchoring and the locale handling are untouched.
+  Three test files cover the old routes, the new management routes and the pure
+  pieces (50 tests).
+
 ## 0.7.5
 
 **Republish of 0.7.4.**
